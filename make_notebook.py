@@ -19,7 +19,7 @@ print("GPUs:", [torch.cuda.get_device_name(i) for i in range(torch.cuda.device_c
 
 hits = sorted(glob.glob("/kaggle/input/**/pipeline.py", recursive=True))
 assert hits, "Add your puzzle-model dataset with Add Input"
-CODE, WORK = "/kaggle/working/code", "/kaggle/working/work"
+CODE, WORK = "/kaggle/working/code", f"/kaggle/working/{MODE}"
 shutil.copytree(os.path.dirname(hits[0]), CODE, dirs_exist_ok=True)
 KIT = f"{CODE}/kit"
 
@@ -50,10 +50,14 @@ try:
     print("vLLM works")
 except Exception as e:
     print("vLLM is not usable here, using the slower method:", e)''')
-code('''cmd = [sys.executable, "-u", f"{CODE}/pipeline.py", MODE, "--kit", KIT, "--work", WORK, "--base", BASE]
+code('''# continue an earlier, unfinished run: add that notebook version's output as an input
+old = [d for d in glob.glob(f"/kaggle/input/**/{os.path.basename(WORK)}", recursive=True) if os.path.isdir(f"{d}/data_{MODE}")]
+if old and not os.path.exists(WORK): shutil.copytree(old[0], WORK); print("continuing from", old[0])
+# stops after 11 hours, before Kaggle's 12-hour limit, so that the output is kept
+cmd = ["timeout", "39600", sys.executable, "-u", f"{CODE}/pipeline.py", MODE, "--kit", KIT, "--work", WORK, "--base", BASE]
 if GEN: cmd += ["--gen-python", GEN]
 p = subprocess.Popen(cmd, stdout=subprocess.PIPE, stderr=subprocess.STDOUT, text=True, bufsize=1)
 for line in p.stdout: print(line, end="")
-assert p.wait() == 0, "The run stopped with an error: copy the last 40 lines above and send them to me"''')
+print("RUN FINISHED" if p.wait() == 0 else f"RUN STOPPED EARLY (exit {p.returncode}): the finished steps are saved in the output")''')
 json.dump({"cells": C, "metadata": {"kernelspec": {"display_name": "Python 3", "language": "python", "name": "python3"}, "language_info": {"name": "python"}},
            "nbformat": 4, "nbformat_minor": 5}, open("run_on_kaggle.ipynb", "w"), indent=1)

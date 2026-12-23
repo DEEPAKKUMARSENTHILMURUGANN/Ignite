@@ -19,6 +19,7 @@ class Run:
     def __init__(self, a):
         self.a, self.q, self.w = a, a.mode == "quick", os.path.abspath(a.work)
         os.makedirs(self.w, exist_ok=True)
+        shutil.rmtree(f"{self.w}/tmp_model", ignore_errors=True)       # may be half written if an earlier run was stopped
         import torch
         self.gpus = torch.cuda.device_count()
         self.res_path = f"{self.w}/results_{a.mode}.json"
