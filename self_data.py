@@ -20,6 +20,7 @@ def keep(r, outs, per):
 if __name__ == "__main__":
     ap = argparse.ArgumentParser()
     ap.add_argument("--model", required=True); ap.add_argument("--data", required=True); ap.add_argument("--out", required=True)
+    ap.add_argument("--extra", default="", help="more puzzles, all of them used (answers only is fine)")
     ap.add_argument("--n", type=int, default=5000); ap.add_argument("--k", type=int, default=4); ap.add_argument("--per", type=int, default=2)
     ap.add_argument("--temperature", type=float, default=0.8); ap.add_argument("--engine", default="auto")
     ap.add_argument("--shard", type=int, default=-1); ap.add_argument("--shards", type=int, default=0)
@@ -38,7 +39,9 @@ if __name__ == "__main__":
         sys.exit()
     rows = [json.loads(l) for l in open(a.data)]
     random.Random(1).shuffle(rows)
-    rows = rows[:a.n][a.shard::S]
+    rows = rows[:a.n] + ([json.loads(l) for l in open(a.extra)] if a.extra else [])
+    random.Random(2).shuffle(rows)
+    rows = rows[a.shard::S]
     eng = solve.engine(a.model, a.shard, a.engine)
     tok = eng.tok if isinstance(eng, solve.HF) else eng.llm.get_tokenizer()
     outs = eng([solve.prompt(tok, r["question"]) for r in rows], a.k, a.temperature, 0.95, 77 + a.shard)

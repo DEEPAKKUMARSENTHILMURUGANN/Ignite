@@ -6,8 +6,9 @@ python build_data.py --kit <starter kit folder> --out data_final --holdout ""   
 Local benchmark (never trained on), scored with the official metric:
   seen    the trained puzzle types, taken from the kit's dev.jsonl
   harder  the trained puzzle types at difficulty 5 (training only goes up to 4)
-  unseen  the held-out puzzle types: nothing of them is in the training file
-"""
+  unseen  the held-out puzzle types: nothing of them is in any training file
+
+train.jsonl has worked solutions. pool_rg.jsonl has Reasoning Gym puzzles with answers only, for self_data.py."""
 import argparse, json, os, random
 from collections import Counter
 from puzzlegen import core, harder  # noqa: F401
@@ -37,6 +38,7 @@ if __name__ == "__main__":
     ap = argparse.ArgumentParser()
     ap.add_argument("--kit", required=True); ap.add_argument("--out", required=True)
     ap.add_argument("--holdout", default="blood,coding")
+    ap.add_argument("--rg-holdout", default="syllogism,zebra_puzzles,color_cube_rotation,leg_counting", help="Reasoning Gym types kept for testing")
     ap.add_argument("--kit-per-family", type=int, default=1000); ap.add_argument("--harder-per-family", type=int, default=600)
     ap.add_argument("--bench-per-family", type=int, default=60); ap.add_argument("--seed", type=int, default=0)
     a = ap.parse_args()
@@ -54,13 +56,18 @@ if __name__ == "__main__":
     for f in use: bench += [{**r, "split": "seen"} for r in [r for r in dev if r["family"] == f][:a.bench_per_family]]
     bench += [{**r, "split": "harder"} for r in gen(use, 5, a.bench_per_family, 1000 + a.seed)]
     for f in held: bench += [{**r, "split": "unseen"} for r in [r for r in dev if r["family"] == f][:2 * a.bench_per_family]]
-    q = {r["question"] for r in train}
+    rgh = {"rg_" + x for x in a.rg_holdout.split(",") if x}
+    pool, rgb = load("rg/pool.jsonl"), load("rg/bench.jsonl")
+    assert rgh <= {r["family"] for r in pool}, rgh
+    pool = [r for r in pool if r["family"] not in rgh]
+    for f in sorted(rgh): bench += [{**r, "split": "unseen"} for r in [r for r in rgb if r["family"] == f][:a.bench_per_family]]
+    q = {r["question"] for r in train + pool}
     lost = len(bench); bench = [r for r in bench if r["question"] not in q]; lost -= len(bench)
-    assert not {r["family"] for r in train} & set(held)
+    assert not {r["family"] for r in train + pool} & (set(held) | rgh)
     rng.shuffle(train)
-    dump(f"{a.out}/train.jsonl", train); dump(f"{a.out}/bench.jsonl", bench)
+    dump(f"{a.out}/pool_rg.jsonl", pool); dump(f"{a.out}/train.jsonl", train); dump(f"{a.out}/bench.jsonl", bench)
     dump(f"{a.out}/bench_inputs.jsonl", [{"id": r["id"], "question": r["question"]} for r in bench])
     json.dump({"args": vars(a), "train": Counter(f"{r['family']}-d{r['difficulty']}" for r in train),
-               "bench": Counter(f"{r['split']}/{r['family']}" for r in bench), "bench_rows_dropped_as_duplicates": lost},
+               "pool_rg": Counter(r["family"] for r in pool), "bench": Counter(f"{r['split']}/{r['family']}" for r in bench), "bench_rows_dropped_as_duplicates": lost},
               open(f"{a.out}/manifest.json", "w"), indent=1)
-    print(len(train), "training rows;", len(bench), "benchmark rows; held out:", held, "; dropped duplicates:", lost)
+    print(len(train), "training rows;", len(pool), "Reasoning Gym rows;", len(bench), "benchmark rows; held out:", held + sorted(rgh), "; dropped duplicates:", lost)

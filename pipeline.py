@@ -28,8 +28,10 @@ class Run:
     def data(self, name, holdout):
         d = f"{self.w}/{name}"
         if not os.path.exists(f"{d}/manifest.json"):
+            if not holdout: rgh = ""
+            else: rgh = "syllogism,zebra_puzzles,color_cube_rotation,leg_counting"
             size = ["--kit-per-family", 40, "--harder-per-family", 20, "--bench-per-family", 3] if self.q else []
-            sh(sys.executable, "build_data.py", "--kit", self.a.kit, "--out", d, "--holdout", holdout, *size)
+            sh(sys.executable, "build_data.py", "--kit", self.a.kit, "--out", d, "--holdout", holdout, "--rg-holdout", rgh, *size)
         return d
 
     def train(self, name, files, lr=1e-4):
@@ -45,11 +47,16 @@ class Run:
             sh(sys.executable, "merge.py", "--model", self.a.base, "--adapter", adapter, "--alpha", alpha, "--out", out)
         return out
 
+    def extra(self, d):
+        if not self.q: return f"{d}/pool_rg.jsonl"
+        with open(f"{d}/pool_rg.jsonl") as f, open(f"{d}/pool_quick.jsonl", "w") as g: g.writelines(f.readlines()[::100])
+        return f"{d}/pool_quick.jsonl"
+
     def self_data(self, d):
         out = f"{d}/self.jsonl"
         if not os.path.exists(out):
             sh(self.gen_py, "self_data.py", "--model", self.a.base, "--data", f"{d}/train.jsonl", "--out", out,
-               "--n", 60 if self.q else 5000, "--k", 2 if self.q else 4)
+               "--extra", self.extra(d), "--n", 60 if self.q else 5000, "--k", 2 if self.q else 4)
             n = sum(1 for _ in open(out))
             if n < (1 if self.q else 1000):
                 os.rename(out, out + ".too_small")
