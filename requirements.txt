@@ -1,0 +1,7 @@
+# Versions match the organisers' evaluation machine (Python 3.14).
+torch==2.13.*
+transformers==5.19.*
+vllm==0.32.*
+safetensors
+# Training only
+peft==0.22.*
