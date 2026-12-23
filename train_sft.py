@@ -40,7 +40,7 @@ def main():
     ap.add_argument("--model", required=True); ap.add_argument("--train", nargs="+", required=True); ap.add_argument("--out", required=True)
     ap.add_argument("--n", type=int, default=0, help="use only this many rows (0 = all)")
     ap.add_argument("--epochs", type=float, default=1.0); ap.add_argument("--lr", type=float, default=1e-4); ap.add_argument("--rank", type=int, default=16)
-    ap.add_argument("--max-len", type=int, default=2048); ap.add_argument("--micro-bs", type=int, default=8); ap.add_argument("--max-tokens", type=int, default=4096); ap.add_argument("--grad-accum", type=int, default=1)
+    ap.add_argument("--max-len", type=int, default=2048); ap.add_argument("--micro-bs", type=int, default=8); ap.add_argument("--max-tokens", type=int, default=3072); ap.add_argument("--grad-accum", type=int, default=1)
     ap.add_argument("--save-steps", type=int, default=200); ap.add_argument("--seed", type=int, default=0)
     a = ap.parse_args()
     t0, rank0, cuda = time.time(), int(os.environ.get("RANK", 0)) == 0, torch.cuda.is_available()
