@@ -26,6 +26,8 @@ KIT = f"{CODE}/kit"
 def ver(p):
     try: return tuple(int(x) for x in md.version(p).split(".")[:2])
     except Exception: return (0, 0)
+subprocess.run([sys.executable, "-m", "pip", "uninstall", "-q", "-y", "torchao"])      # Kaggle's old torchao makes peft stop with an error
+os.environ["VLLM_LOGGING_LEVEL"] = "ERROR"
 need = [p for p, v in (("transformers", (4, 56)), ("peft", (0, 17)), ("accelerate", (1, 0))) if ver(p) < v]
 if need: subprocess.run([sys.executable, "-m", "pip", "install", "-q", "-U", *need], check=True)
 
