@@ -75,7 +75,8 @@ def main():
     model.gradient_checkpointing_enable(gradient_checkpointing_kwargs={"use_reentrant": False})
     model.enable_input_require_grads()
     model = get_peft_model(model, LoraConfig(r=a.rank, lora_alpha=2 * a.rank, task_type="CAUSAL_LM",
-                           target_modules=["q_proj", "k_proj", "v_proj", "o_proj", "gate_proj", "up_proj", "down_proj"]))
+                           target_modules=["q_proj", "k_proj", "v_proj", "o_proj", "gate_proj", "up_proj", "down_proj",
+                                           "in_proj_qkv", "in_proj_z", "out_proj"]))  # the last three only exist in Qwen3.5
     for p in model.parameters():
         if p.requires_grad: p.data = p.data.float()
     steps = max(1, int(len(bat) * a.epochs / a.grad_accum / int(os.environ.get("WORLD_SIZE", 1))))

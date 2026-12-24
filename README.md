@@ -1,16 +1,17 @@
 # Small Brain, Big Reasoning: our entry
 
-Base model: Qwen3-1.7B (1.72B parameters, Apache-2.0). Keep this repository, the data and the weights private until the deadline.
+Base model: the text part of Qwen3.5-2B (1,881,825,088 parameters, Apache-2.0), without its vision part. Backup entry: Qwen3-1.7B (1.72B parameters, Apache-2.0). Keep this repository, the data and the weights private until the deadline.
 
 ## Approach
 1. **Gold data**: 1,000 kit puzzles per type plus 600 harder ones (difficulty 4) per type from `puzzlegen/`, with step-by-step solutions.
-2. **Self-generated data** (`self_data.py`): the untrained model attempts training puzzles and 20 more types from Reasoning Gym (`rg/`); its own correct, short solutions are kept.
+2. **Self-generated data** (`self_data.py`): the untrained Qwen3-1.7B attempts training puzzles and 20 more types from Reasoning Gym (`rg/`); its own correct, short solutions are kept.
 3. **LoRA fine-tuning** (`train_sft.py`), then **merging at full or 0.6 strength** (`merge.py`) to keep more of the base model's general skill.
 4. **Voting** (`solve.py`): one greedy answer plus sampled ones, as many as the time limit allows. The puzzle text only goes to the model.
 
 `pipeline.py judge` trains gold / self / gold+self / gold+self+more (14 further Reasoning Gym types, `rg/more.jsonl`) with **blood relations, coding and four Reasoning Gym types (syllogisms, zebra puzzles, cube rotation, leg counting) held out**, and picks the best by the official metric.
 Family relationships and the Caesar cipher are kept out of the judged extra types, because they are close to blood relations and coding.
-`pipeline.py final` retrains that recipe on every type. The held-out score applies to the judged model, not directly to the final one.
+The recipe was chosen on Qwen3-1.7B, then the same data was used to train Qwen3.5-2B (`experiments/newer_base_trained_cell.py`), which scored higher.
+`experiments/newer_base_final_cell.py` trains the final Qwen3.5-2B on every type; `pipeline.py final` does the same for Qwen3-1.7B. Either way this retrains that recipe on every type. The held-out score applies to the judged model, not directly to the final one.
 
 ## Reproduce
 Open `run_on_kaggle.ipynb` on Kaggle (GPU T4 x2) and run MODE = quick, judge, final. Seeds are fixed (0); training logs go to `logs/`.
@@ -22,6 +23,7 @@ Data only: `python build_data.py --kit kit --out data`, then `python check_data.
 ## Datasets, models and licences
 | Item | Source | Licence |
 |---|---|---|
+| Qwen3.5-2B, text part | Qwen, Hugging Face | Apache-2.0 |
 | Qwen3-1.7B | Qwen, Hugging Face | Apache-2.0 |
 | train / dev / dev_unlabeled | organisers' starter kit | not stated in the kit; do not redistribute |
 | Harder puzzles, difficulty 4-5 | `puzzlegen/`, our own generator | ours |
@@ -53,9 +55,16 @@ Our local benchmark, 1,186 puzzles, 24 December 2026 (Kaggle notebook version 4,
 | gold+self, strength 0.6 | 0.344 | 0.433 | 0.315 | 0.308 | 387 |
 | gold+self, strength 1.0, 4 votes | 0.447 | 0.575 | 0.524 | 0.328 | 905 |
 | gold+self+more, strength 1.0 | 0.426 | 0.550 | 0.501 | 0.311 | 221 |
-| **gold+self+more, strength 1.0, 4 votes** | **0.468** | 0.592 | 0.535 | 0.354 | 903 |
+| gold+self+more, strength 1.0, 4 votes | 0.468 | 0.592 | 0.535 | 0.354 | 903 |
 | untrained, 4 votes | 0.397 | 0.494 | 0.358 | 0.364 | 1,555 |
+| Qwen3.5-2B untrained | 0.222 | 0.342 | 0.197 | 0.175 | 693 |
+| Qwen3.5-2B untrained, 4 votes | 0.301 | 0.458 | 0.275 | 0.235 | 2,864 |
+| Qwen3.5-2B gold+self+more, strength 1.0 | 0.438 | 0.636 | 0.623 | 0.254 | 267 |
+| **Qwen3.5-2B gold+self+more, strength 1.0, 4 votes** | **0.484** | 0.664 | 0.614 | 0.319 | 1,083 |
 
-The last three rows are from notebook version 6 (2.8 hours). With the same four votes, training raises the objective from 0.397 to 0.468; the gain is on trained types, and unseen types stay about level (0.354 against 0.364). The recipe was picked on this same benchmark, so its score is slightly optimistic.
+Rows without a model name are Qwen3-1.7B. A second run of its gold+self+more model scored 0.463 with 4 votes, so differences of about 0.01 are noise.
 
-Final models: version 5 trained gold+self on every type (5.0 hours; 16 votes on 1,000 puzzles took 34 minutes on 2x T4; output valid). Version 7 trains gold+self+more; its data comes from `final_data.py`, which reuses the self-generated solutions of the judge run.
+
+The last three Qwen3-1.7B rows are from notebook version 6 (2.8 hours); the Qwen3.5-2B rows are from versions 9 and 12. With the same four votes, training raises Qwen3-1.7B from 0.397 to 0.468; the gain is on trained types, and unseen types stay about level (0.354 against 0.364). The recipe was picked on this same benchmark, so its score is slightly optimistic.
+
+Final models: version 5 trained gold+self on every type (5.0 hours; 16 votes on 1,000 puzzles took 34 minutes on 2x T4; output valid). Version 7 trained gold+self+more (3.5 hours; 16 votes on 1,000 puzzles in 34.7 minutes; output valid) and is the backup entry; its data comes from `final_data.py`, which reuses the self-generated solutions of the judge run. Version 13 trains Qwen3.5-2B on the same final data. More detail on voting and mistakes: `NOTES_votes.md`.
