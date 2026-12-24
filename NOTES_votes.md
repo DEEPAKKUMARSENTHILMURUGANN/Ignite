@@ -26,3 +26,15 @@ What goes wrong in the printed examples:
 - series: the rule is found but the last step uses a wrong square or a wrong sum.
 - blood: answers without working through the links. coding: starts guessing rules at random. cube: tracks only the top face.
 - legs: missing facts (legs of a lobster or starfish), so voting cannot help. zebra: copies the scheduling style and gets stuck in loops.
+
+# Newer base model, untrained (Kaggle version 9, 24 Dec 2026)
+Qwen/Qwen3.5-2B, text part only (`Qwen3_5ForCausalLM`), Apache-2.0, 1,881,825,088 parameters. Same 1,186 puzzles, thinking off.
+
+| votes | objective | seen | harder | unseen | tokens per puzzle |
+|---|---|---|---|---|---|
+| 1 | 0.2216 | 0.3417 | 0.1969 | 0.1750 | 693 |
+| 4 | 0.3008 | 0.4583 | 0.2748 | 0.2347 | 2,864 |
+
+Worse than untrained Qwen3-1.7B (0.333 and 0.397). Long answers that seem to run into the 1,024-token limit are the likely cause
+(syllogisms, a yes/no type: 0 of 60 right with one answer); this was not confirmed from the saved answers. With 4 votes it was ahead on coding (0.375).
+Version 10 trains it on the gold+self+more judge data to see whether shorter answers fix this.
