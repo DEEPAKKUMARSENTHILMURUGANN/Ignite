@@ -17,7 +17,7 @@ import torch
 assert torch.cuda.device_count() > 0, "Turn on the GPU: Settings > Accelerator > GPU T4 x2"
 print("GPUs:", [torch.cuda.get_device_name(i) for i in range(torch.cuda.device_count())])
 
-hits = sorted(glob.glob("/kaggle/input/**/pipeline.py", recursive=True))
+hits = [h for h in sorted(glob.glob("/kaggle/input/**/pipeline.py", recursive=True)) if os.path.exists(os.path.dirname(h) + "/rg/more.jsonl")]      # not the older code kept in an earlier output
 assert hits, "Add your puzzle-model dataset with Add Input"
 CODE, WORK = "/kaggle/working/code", f"/kaggle/working/{MODE}"
 shutil.copytree(os.path.dirname(hits[0]), CODE, dirs_exist_ok=True)

@@ -18,6 +18,19 @@ TYPES = {  # dataset: (answer type, options)
     "count_primes": ("integer", {"max_n": 120}), "rotten_oranges": ("integer", {"min_n": 4, "max_n": 6}),
 }
 
+# Second batch, written to rg/more.jsonl and tested as its own recipe. Answers may be several words; a question that already says how to
+# answer gets no extra hint (hint None).
+MORE = {  # dataset: (answer type, options, add the kit's hint)
+    "chain_sum": ("integer", {"max_digits": 3, "max_terms": 5}, True), "products": ("integer", {"max_digits": 2, "max_terms": 3}, True),
+    "decimal_chain_sum": ("decimal", {"max_digits": 2, "max_terms": 4, "max_decimal_places": 2}, True), "count_bits": ("integer", {"max_n": 4000}, True),
+    "largest_island": ("integer", {"max_rows": 7, "max_cols": 7}, True), "needle_haystack": ("name", {"min_num_statements": 8, "max_num_statements": 25}, True),
+    "string_insertion": ("sequence", {"max_string_length": 14}, False), "time_intervals": ("time", {}, True),
+    "knights_knaves": ("name", {"n_people": 2}, False), "dice": ("sequence", {"num_dice": 2, "max_dice_size": 20}, False),
+    "prime_factorization": ("sequence", {"max_value": 600}, False), "word_sorting": ("name", {"max_words": 6}, False),
+    "word_sequence_reversal": ("name", {"max_words": 7}, False), "string_splitting": ("sequence", {}, False),
+    "family_relationships": ("word", {}, True), "caesar_cipher": ("name", {"max_words": 4, "max_rotation": 6}, False),
+}
+
 
 def syllogism(q):
     """Reasoning Gym 0.1.25 labels some invalid syllogisms 'Yes' (e.g. All A are B, some B are not C, so some A are not C), so the
@@ -54,6 +67,22 @@ def rows(name, n, seed):
     return out
 
 
+def more_rows(name, n, seed):
+    t, opt, hint = MORE[name]
+    out, seen = [], set()
+    d = rg.create_dataset(name, size=6 * n, seed=seed, **opt)
+    for i in range(6 * n):
+        a, q = str(d[i]["answer"]).strip(), d[i]["question"].strip()
+        if q in seen or "\n" in a or not 0 < len(a) <= 60 or normalize_answer(a, t) == "" or len(q) > 2500: continue
+        if t == "decimal" and not re.fullmatch(r"-?\d+(\.\d{1,2})?", a): continue
+        if name == "time_intervals" and not re.search(r"HH:MM(?![:\w])", q): continue
+        seen.add(q)
+        out.append({"id": f"rg{seed}-{name}-{len(out):04d}", "family": "rg_" + name, "difficulty": 0, "answer_type": t,
+                    "question": f"{q}\n{HINT[t]}" if hint else q, "answer": a, "solution": ""})
+        if len(out) == n: break
+    return out
+
+
 if __name__ == "__main__":
     os.makedirs("rg", exist_ok=True)
     pool = [r for n in TYPES for r in rows(n, 260, 11)]
@@ -63,3 +92,7 @@ if __name__ == "__main__":
         with open(f"rg/{p}.jsonl", "w") as f:
             for r in x: f.write(json.dumps(r, ensure_ascii=False) + "\n")
         print(p, len(x))
+    with open("rg/more.jsonl", "w") as f:
+        M = [r for n in MORE for r in more_rows(n, 260, 11)]
+        for r in M: f.write(json.dumps(r, ensure_ascii=False) + "\n")
+    print("more", len(M))

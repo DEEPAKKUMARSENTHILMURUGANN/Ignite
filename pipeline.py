@@ -6,6 +6,7 @@ python pipeline.py final  --kit K --work W    trains the chosen recipe on all 8 
 import argparse, csv, glob, json, os, shutil, subprocess, sys, time
 
 HERE = os.path.dirname(os.path.abspath(__file__))
+RELATED = {"blood": "family_relationships", "coding": "caesar_cipher"}       # held-out type: extra type that would give it away
 
 
 def sh(*cmd, **kw):
@@ -64,6 +65,20 @@ class Run:
                 sys.exit(f"Only {n} self-generated solutions were correct; something is wrong with sampling. See the lines above.")
         return out
 
+    def more_data(self, d, holdout):
+        """Self-generated solutions for the second batch of puzzle types (rg/more.jsonl). Types close to a held-out one are left out."""
+        out = f"{d}/self_more.jsonl"
+        if not os.path.exists(out):
+            near = {"rg_" + RELATED[f] for f in holdout.split(",") if f in RELATED}
+            rows = [l for l in open(f"{HERE}/rg/more.jsonl") if json.loads(l)["family"] not in near]
+            open(f"{d}/pool_more.jsonl", "w").writelines(rows[::100] if self.q else rows)
+            sh(self.gen_py, "self_data.py", "--model", self.a.base, "--data", f"{d}/train.jsonl", "--n", 0, "--out", out,
+               "--extra", f"{d}/pool_more.jsonl", "--k", 2 if self.q else 4)
+            n = sum(1 for _ in open(out))
+            if n < (1 if self.q else 500):
+                os.rename(out, out + ".too_small"); sys.exit(f"Only {n} self-generated solutions were correct; see the lines above.")
+        return out
+
     def score(self, name, model, d, samples=1):
         """Official metric on the local benchmark."""
         if name in self.res:
@@ -91,19 +106,25 @@ class Run:
     def judge(self):
         d = self.data("data_judge", self.a.holdout)
         self.score("untrained", self.a.base, d)
-        recipes = {"gold": lambda: [f"{d}/train.jsonl"], "self": lambda: [self.self_data(d)], "gold+self": lambda: [f"{d}/train.jsonl", self.self_data(d)]}
+        recipes = {"gold": lambda: [f"{d}/train.jsonl"], "self": lambda: [self.self_data(d)], "gold+self": lambda: [f"{d}/train.jsonl", self.self_data(d)],
+                   "gold+self+more": lambda: [f"{d}/train.jsonl", self.self_data(d), self.more_data(d, self.a.holdout)]}
         for r, files in recipes.items():
             ad = self.train(r, files())
-            for al in ([1.0] if self.q else [1.0, 0.6]):
+            for al in ([1.0] if self.q or r == "gold+self+more" else [1.0, 0.6]):
                 n = f"{r}@{al}"
                 if n not in self.res:
                     m = self.merge(ad, al, f"{self.w}/tmp_model")
                     self.score(n, m, d); shutil.rmtree(m)
-        best = max((n for n in self.res if "@" in n), key=lambda n: self.res[n]["objective"])
+        n = "gold+self+more@1.0"
+        m = self.merge(f"{self.w}/runs/gold+self+more/adapter", 1.0, f"{self.w}/tmp_model")
+        self.score(f"{n} voting", m, d, samples=4); shutil.rmtree(m, ignore_errors=True)
+        self.score("untrained voting", self.a.base, d, samples=4)          # how much of the gain is voting alone
+        best = max((n for n in self.res if "@" in n and "voting" not in n), key=lambda n: self.res[n]["objective"])
         beats = self.res[best]["objective"] > self.res["untrained"]["objective"]
         r, al = best.split("@")
-        m = self.merge(f"{self.w}/runs/{r}/adapter", float(al), f"{self.w}/tmp_model")
-        self.score(f"{best} voting", m, d, samples=4); shutil.rmtree(m, ignore_errors=True)
+        if f"{best} voting" not in self.res:
+            m = self.merge(f"{self.w}/runs/{r}/adapter", float(al), f"{self.w}/tmp_model")
+            self.score(f"{best} voting", m, d, samples=4); shutil.rmtree(m, ignore_errors=True)
         self.res["_recipe"] = {"data": r, "alpha": float(al), "beats_untrained": beats}
         json.dump(self.res, open(self.res_path, "w"), indent=1)
         self.table()
@@ -118,10 +139,11 @@ class Run:
         if not rec["beats_untrained"]:
             sys.exit("The judged recipe did not beat the untrained model, so there is nothing worth submitting yet.")
         d = self.data("data_final", "")
-        files = {"gold": lambda: [f"{d}/train.jsonl"], "self": lambda: [self.self_data(d)], "gold+self": lambda: [f"{d}/train.jsonl", self.self_data(d)]}[rec["data"]]()
-        sub = f"{self.w}/submission"
-        m = self.merge(self.train("final", files), rec["alpha"], f"{sub}/weights/base")
-        shutil.copytree(f"{self.w}/runs/final/logs", f"{sub}/logs", dirs_exist_ok=True)
+        files = {"gold": lambda: [f"{d}/train.jsonl"], "self": lambda: [self.self_data(d)], "gold+self": lambda: [f"{d}/train.jsonl", self.self_data(d)],
+                 "gold+self+more": lambda: [f"{d}/train.jsonl", self.self_data(d), self.more_data(d, "")]}[rec["data"]]()
+        sub, run = f"{self.w}/submission_{rec['data']}", f"final_{rec['data']}"       # one per recipe, so a second recipe never mixes with the first
+        m = self.merge(self.train(run, files), rec["alpha"], f"{sub}/weights/base")
+        shutil.copytree(f"{self.w}/runs/{run}/logs", f"{sub}/logs", dirs_exist_ok=True)
         from solve import param_count, weight_hashes
         n = param_count(m)
         assert n <= 2_000_000_000, n

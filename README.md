@@ -8,7 +8,8 @@ Base model: Qwen3-1.7B (1.72B parameters, Apache-2.0). Keep this repository, the
 3. **LoRA fine-tuning** (`train_sft.py`), then **merging at full or 0.6 strength** (`merge.py`) to keep more of the base model's general skill.
 4. **Voting** (`solve.py`): one greedy answer plus sampled ones, as many as the time limit allows. The puzzle text only goes to the model.
 
-`pipeline.py judge` trains gold / self / gold+self with **blood relations, coding and four Reasoning Gym types (syllogisms, zebra puzzles, cube rotation, leg counting) held out**, and picks the best by the official metric.
+`pipeline.py judge` trains gold / self / gold+self / gold+self+more (14 further Reasoning Gym types, `rg/more.jsonl`) with **blood relations, coding and four Reasoning Gym types (syllogisms, zebra puzzles, cube rotation, leg counting) held out**, and picks the best by the official metric.
+Family relationships and the Caesar cipher are kept out of the judged extra types, because they are close to blood relations and coding.
 `pipeline.py final` retrains that recipe on every type. The held-out score applies to the judged model, not directly to the final one.
 
 ## Reproduce
@@ -31,9 +32,25 @@ Data only: `python build_data.py --kit kit --out data`, then `python check_data.
 - Reasoning Gym 0.1.25 marks some invalid syllogisms as valid. `make_rg.py` works those answers out again by checking all small cases.
 - True/False Reasoning Gym sets are left out: a lucky guess would pass the correctness filter with wrong reasoning.
 - `check_rg.py` recomputes 9 of the 20 types where parsing is easy. The zebra puzzles and the other types rely on the library's answers.
+- For the second batch (`rg/more.jsonl`, 4,045 puzzles, 16 types), 14 types were recomputed independently with no mismatch (knights and knaves: the 182 of 260 that could be parsed; time intervals: 108 of 260). The machine-parts puzzles were simulated separately, 216 of 216 correct. Family relationships rely on the library.
 
 ## Experiment log
 | Date | Run | Objective | Seen | Harder | Unseen | Notes |
 |---|---|---|---|---|---|---|
 | organisers | Qwen3-1.7B untrained | 0.245 | | | | on their hidden-style set, not comparable with our local one |
 | organisers | their LoRA fine-tune | 0.213 | | | | same |
+
+Our local benchmark, 1,186 puzzles, 24 December 2026 (Kaggle notebook version 4, 2x T4, 6.6 hours):
+
+| Model | Objective | Seen | Harder | Unseen | Tokens per puzzle |
+|---|---|---|---|---|---|
+| untrained | 0.333 | 0.444 | 0.273 | 0.312 | 397 |
+| gold, strength 1.0 | 0.407 | 0.556 | 0.571 | 0.250 | 204 |
+| gold, strength 0.6 | 0.358 | 0.442 | 0.366 | 0.300 | 199 |
+| self, strength 1.0 | 0.343 | 0.472 | 0.285 | 0.310 | 392 |
+| self, strength 0.6 | 0.338 | 0.464 | 0.279 | 0.307 | 390 |
+| gold+self, strength 1.0 | 0.427 | 0.597 | 0.497 | 0.296 | 217 |
+| gold+self, strength 0.6 | 0.344 | 0.433 | 0.315 | 0.308 | 387 |
+| gold+self, strength 1.0, 4 votes | 0.447 | 0.575 | 0.524 | 0.328 | 905 |
+
+The untrained model was scored here without voting, so part of the last row's gain may come from voting. The recipe was picked on this same benchmark, so its score is slightly optimistic.
