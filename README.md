@@ -52,5 +52,10 @@ Our local benchmark, 1,186 puzzles, 24 December 2026 (Kaggle notebook version 4,
 | gold+self, strength 1.0 | 0.427 | 0.597 | 0.497 | 0.296 | 217 |
 | gold+self, strength 0.6 | 0.344 | 0.433 | 0.315 | 0.308 | 387 |
 | gold+self, strength 1.0, 4 votes | 0.447 | 0.575 | 0.524 | 0.328 | 905 |
+| gold+self+more, strength 1.0 | 0.426 | 0.550 | 0.501 | 0.311 | 221 |
+| **gold+self+more, strength 1.0, 4 votes** | **0.468** | 0.592 | 0.535 | 0.354 | 903 |
+| untrained, 4 votes | 0.397 | 0.494 | 0.358 | 0.364 | 1,555 |
 
-The untrained model was scored here without voting, so part of the last row's gain may come from voting. The recipe was picked on this same benchmark, so its score is slightly optimistic.
+The last three rows are from notebook version 6 (2.8 hours). With the same four votes, training raises the objective from 0.397 to 0.468; the gain is on trained types, and unseen types stay about level (0.354 against 0.364). The recipe was picked on this same benchmark, so its score is slightly optimistic.
+
+Final models: version 5 trained gold+self on every type (5.0 hours; 16 votes on 1,000 puzzles took 34 minutes on 2x T4; output valid). Version 7 trains gold+self+more; its data comes from `final_data.py`, which reuses the self-generated solutions of the judge run.
