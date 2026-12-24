@@ -28,14 +28,15 @@ Data only: `python build_data.py --kit kit --out data`, then `python check_data.
 | train / dev / dev_unlabeled | organisers' starter kit | not stated in the kit; do not redistribute |
 | Harder puzzles, difficulty 4-5 | `puzzlegen/`, our own generator | ours |
 | Extra puzzle types, `rg/` | Reasoning Gym 0.1.25, github.com/open-thought/reasoning-gym; made by `make_rg.py` | Apache-2.0 |
-| Prepared, not yet trained on: `ext/synlogic.jsonl` (1,442 puzzles, 3 types) | SynLogic, huggingface.co/datasets/MiniMaxAI/SynLogic; picked by `make_ext.py` | MIT |
+| Prepared, not yet trained on: `ext/synlogic.jsonl` (1,319 puzzles, 3 types) | SynLogic, huggingface.co/datasets/MiniMaxAI/SynLogic; picked by `make_ext.py` | MIT |
 | Extra test only: `ext/exam.jsonl` (1,599 exam puzzles) | RiddleBench, huggingface.co/datasets/ai4bharat/RiddleBench | "cc" on the dataset page, CC0 in the paper; never trained on |
 | Self-generated solutions | sampled from Qwen3-1.7B | from an Apache-2.0 model |
 
 ## Data problems found
 - Reasoning Gym 0.1.25 marks some invalid syllogisms as valid. `make_rg.py` works those answers out again by checking all small cases.
 - True/False Reasoning Gym sets are left out: a lucky guess would pass the correctness filter with wrong reasoning.
-- `make_ext.py` keeps a SynLogic truth-teller puzzle only if trying every combination gives its answer and no other, and re-evaluates the arithmetic of the made-up operator puzzles. Cipher answers are taken as given.
+- SynLogic has wrong answers: of its made-up operator puzzles that we could read, about 1 in 13 (43 of 564) didn't match our own exact calculation. `make_ext.py` keeps only puzzles whose answer `ext_checks.py` or a full search confirms: 521 operator, 356 cipher and 442 truth-teller puzzles. Another 727 ciphers had rules our checks don't cover, or answers that didn't match, and were left out.
+- RiddleBench is used for testing only. We recomputed 182 of its number series with simple rules, and all the answers were right; its other answers are taken as given.
 - `check_rg.py` recomputes 9 of the 20 types where parsing is easy. The zebra puzzles and the other types rely on the library's answers.
 - For the second batch (`rg/more.jsonl`, 4,045 puzzles, 16 types), 14 types were recomputed independently with no mismatch (knights and knaves: the 182 of 260 that could be parsed; time intervals: 108 of 260). The machine-parts puzzles were simulated separately, 216 of 216 correct. Family relationships rely on the library.
 

@@ -4,6 +4,7 @@ python make_ext.py --synlogic <folder with easy.parquet and hard.parquet> --ridd
 
 SynLogic (MiniMaxAI/SynLogic, MIT): extra TRAINING types. Only short English puzzles with one short answer are kept: made-up operators,
 ciphers and web of lies. The grid games, long lists and answers that need a table are left out.
+Every kept answer was confirmed by solving the puzzle again from its text (ext_checks.py).
 RiddleBench (ai4bharat/RiddleBench, CC): real exam puzzles, used only as an extra TEST, never for training."""
 import argparse, ast, json, operator, os, random, re
 from collections import Counter
@@ -11,6 +12,7 @@ from itertools import product
 from decimal import Decimal, InvalidOperation
 import pandas as pd
 from evaluate import normalize_answer
+from ext_checks import cipher_ok, solve_operators
 
 OPS = {ast.Add: operator.add, ast.Sub: operator.sub, ast.Mult: operator.mul, ast.Div: operator.truediv, ast.Mod: operator.mod}
 CJK = re.compile("[\u3000-\u9fff]")
@@ -92,6 +94,9 @@ def synlogic(folder, cap, chars):
             except (ValueError, SyntaxError, ZeroDivisionError, KeyError, TypeError): r = None
             if not r or not normalize_answer(r[1], r[2]): why[fam, "unsuitable"] += 1; continue
             if len(r[0]) > chars: why[fam, "too long"] += 1; continue
+            try: good = {"sl_operators": lambda: solve_operators(r[0]) == int(r[1]), "sl_cipher": lambda: bool(cipher_ok(r[0], r[1]))}.get(fam, lambda: True)()
+            except (ValueError, ZeroDivisionError, OverflowError, StopIteration): good = False
+            if not good: why[fam, "answer not confirmed"] += 1; continue
             if r[0] in seen: why[fam, "repeat"] += 1; continue
             seen.add(r[0]); rows.append(r)
         random.Random(0).shuffle(rows)
@@ -118,7 +123,7 @@ def riddlebench(path):
 if __name__ == "__main__":
     ap = argparse.ArgumentParser()
     ap.add_argument("--synlogic", required=True); ap.add_argument("--riddlebench", required=True); ap.add_argument("--out", default="ext")
-    ap.add_argument("--cap", type=int, default=500); ap.add_argument("--chars", type=int, default=2500)
+    ap.add_argument("--cap", type=int, default=600); ap.add_argument("--chars", type=int, default=2500)
     a = ap.parse_args()
     os.makedirs(a.out, exist_ok=True)
     for name, (rows, why) in (("synlogic", synlogic(a.synlogic, a.cap, a.chars)), ("exam", riddlebench(a.riddlebench))):
