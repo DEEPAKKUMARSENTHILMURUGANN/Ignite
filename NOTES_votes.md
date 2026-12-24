@@ -38,3 +38,18 @@ Qwen/Qwen3.5-2B, text part only (`Qwen3_5ForCausalLM`), Apache-2.0, 1,881,825,08
 Worse than untrained Qwen3-1.7B (0.333 and 0.397). Long answers that seem to run into the 1,024-token limit are the likely cause
 (syllogisms, a yes/no type: 0 of 60 right with one answer); this was not confirmed from the saved answers. With 4 votes it was ahead on coding (0.375).
 Version 10 trains it on the gold+self+more judge data to see whether shorter answers fix this.
+
+# Newer base model, trained (Kaggle version 12, 24 Dec 2026)
+Qwen3.5-2B text part, gold+self+more judge data, LoRA r16, merged at 1.0; 6,869 s of training on T4 x2. Same 1,186 puzzles, none of the six unseen types trained on.
+
+| votes | objective | seen | harder | unseen | tokens per puzzle |
+|---|---|---|---|---|---|
+| 1 | 0.4379 | 0.6361 | 0.6226 | 0.2542 | 267 |
+| 4 | 0.4841 | 0.6639 | 0.6143 | 0.3194 | 1,083 |
+
+Best 4-vote result so far (Qwen3-1.7B: 0.463 to 0.468). The lead is small and may partly be luck. It is ahead on seen and harder types
+and behind on unseen types (0.319 against 0.347 to 0.354). Weak spot: syllogisms (0.067 with one answer, 0.283 with 4 votes).
+
+# Final runs
+- Version 7: Qwen3-1.7B, gold+self+more on all types, 16 votes on 1,000 puzzles in 34.7 minutes, 3,147 tokens per puzzle, all answered, VALID. Backup entry.
+- Version 13: Qwen3.5-2B, gold+self+more on all types. Started 24 Dec 23:24 IST; result to be added.
