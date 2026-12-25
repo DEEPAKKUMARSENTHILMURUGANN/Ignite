@@ -74,3 +74,5 @@ its own untrained base on number series (56 against 62). The backup model was no
   operators, 231 of 400 mixed test puzzles. Web of lies ran out of time (only about 1 in 10 right). Cell: `experiments/teacher_cell.py`.
 - Next: `teacher_rest_cell.py` (6,800 Reasoning Gym puzzles; 8 types left out where the 4B model is nearly always wrong), then
   `bigger_judge_cell.py` against 0.484, then `bigger_final_cell.py`.
+- Version 18: short teacher run (Qwen/Qwen3-4B, 2 tries each) with the last GPU minutes, 1,346 s. Solved 888 of 1,200 Reasoning Gym puzzles
+  (1,455 correct solutions). 5,600 puzzles left for `teacher_rest_cell.py`.
