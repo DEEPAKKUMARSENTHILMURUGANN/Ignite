@@ -53,4 +53,19 @@ and behind on unseen types (0.319 against 0.347 to 0.354). Weak spot: syllogisms
 # Final runs
 - Version 7: Qwen3-1.7B, gold+self+more on all types, 16 votes on 1,000 puzzles in 34.7 minutes, 3,147 tokens per puzzle, all answered, VALID. Backup entry.
 - Version 13: Qwen3.5-2B, gold+self+more on all types. Started 24 Dec 23:24 IST; finished in 10,182 s. 1,881,825,088 parameters, SHA-256 18c897507bd9e23f447ad9474a5743377a974532565ab5d7d29805d892c53d37. 1,000 puzzles, 16 votes, 32 minutes, 3,329 tokens per puzzle, output valid. This is the entry.
-- Version 14: exam test (`experiments/exam_test_cell.py`), 480 RiddleBench puzzles, 4 models. Started 25 Dec 11:57 IST; result to be added.
+- Version 14: exam test (`experiments/exam_test_cell.py`), 480 RiddleBench puzzles, 4 models. Done, 6,742 s of tests.
+
+# Exam test (Kaggle version 14, 25 Dec 2026)
+480 RiddleBench puzzles, 120 per type, never trained on. Right answers with 16 votes:
+
+| model | total | blood | coding | seating | series | no answer | tokens per puzzle |
+|---|---|---|---|---|---|---|---|
+| Qwen3.5-2B, our entry | 136 (0.283) | 32 | 31 | 17 | 56 | 33 | 3,746 |
+| Qwen3-1.7B untrained | 109 (0.227) | 18 | 31 | 14 | 46 | 36 | 4,035 |
+| Qwen3.5-2B untrained | 90 (0.188) | 15 | 13 | 0 | 62 | 323 | 6,689 |
+
+One answer: 0.213, 0.167, 0.098. Blood and coding are multiple choice, so guessing alone would give roughly a quarter there. Our entry loses to
+its own untrained base on number series (56 against 62). The backup model was not tested: Kaggle does not attach a second dataset version in a run.
+
+- Version 15: solutions for the extra puzzles by untrained Qwen3-1.7B. Stopped on purpose after 39 minutes (too slow, nothing kept).
+- Version 16: solutions by a larger teacher, Qwen/Qwen3-8B-AWQ (Apache-2.0), kept only when they reach the confirmed answer (`experiments/teacher_cell.py`). Result to be added.
