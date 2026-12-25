@@ -50,6 +50,9 @@ if __name__ == "__main__":
         for r, o in zip(rows, outs):
             ts, g = keep(r, o, a.per)
             tot[r["family"]] += len(o); hit[r["family"]] += g
+            said = Counter(normalize_answer(extract_answer(t), r["answer_type"]) for t, _ in o if solve.ANSWER_RE.search(t))
+            right = normalize_answer(r["answer"], r["answer_type"])       # how often the model reached this answer, to judge the answer key itself
+            agree = {"agree": said[right], "asked": len(o), "top": bool(said) and said[right] == max(said.values())}
             for j, t in enumerate(ts):
-                f.write(json.dumps({**r, "id": f"{r['id']}-self{j}", "solution": t}, ensure_ascii=False) + "\n")
+                f.write(json.dumps({**r, **agree, "id": f"{r['id']}-self{j}", "solution": t}, ensure_ascii=False) + "\n")
     print("share of samples correct:", {f: round(hit[f] / tot[f], 3) for f in sorted(tot)})

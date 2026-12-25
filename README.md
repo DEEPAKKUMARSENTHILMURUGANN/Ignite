@@ -35,10 +35,12 @@ Data only: `python build_data.py --kit kit --out data`, then `python check_data.
 | Harder puzzles, difficulty 4-5 | `puzzlegen/`, our own generator | ours |
 | Extra puzzle types, `rg/` | Reasoning Gym 0.1.25, github.com/open-thought/reasoning-gym; made by `make_rg.py` | Apache-2.0 |
 | Prepared, not yet trained on: `ext/synlogic.jsonl` (1,319 puzzles, 3 types) | SynLogic, huggingface.co/datasets/MiniMaxAI/SynLogic; picked by `make_ext.py` | MIT |
+| Prepared, not yet trained on: `ext/aptitude.jsonl` (1,200 real aptitude questions) | AQuA-RAT, huggingface.co/datasets/deepmind/aqua_rat; picked and checked by `make_aqua.py` | Apache-2.0 |
 | Extra test only: `ext/exam.jsonl` (1,599 exam puzzles) | RiddleBench, huggingface.co/datasets/ai4bharat/RiddleBench | "cc" on the dataset page, CC0 in the paper; never trained on |
 | Self-generated solutions | sampled from Qwen3-1.7B | from an Apache-2.0 model |
 
 ## Data problems found
+- AQuA-RAT marks wrong options on some questions. `make_aqua.py` keeps a question only if the sums in its explanation are right and lead to the marked number. A few wrong ones still pass (3 of 25 looked at by hand), so only questions where the untrained model reaches the same number at least twice in 8 tries, and more often than any other number, will be trained on.
 - Reasoning Gym 0.1.25 marks some invalid syllogisms as valid. `make_rg.py` works those answers out again by checking all small cases.
 - True/False Reasoning Gym sets are left out: a lucky guess would pass the correctness filter with wrong reasoning.
 - SynLogic has wrong answers: of its made-up operator puzzles that we could read, about 1 in 13 (43 of 564) didn't match our own exact calculation. `make_ext.py` keeps only puzzles whose answer `ext_checks.py` or a full search confirms: 521 operator, 356 cipher and 442 truth-teller puzzles. Another 727 ciphers had rules our checks don't cover, or answers that didn't match, and were left out.
