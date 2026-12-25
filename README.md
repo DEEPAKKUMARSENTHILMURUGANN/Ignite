@@ -79,4 +79,6 @@ Rows without a model name are Qwen3-1.7B. A second run of its gold+self+more mod
 
 The last three Qwen3-1.7B rows are from notebook version 6 (2.8 hours); the Qwen3.5-2B rows are from versions 9 and 12. With the same four votes, training raises Qwen3-1.7B from 0.397 to 0.468; the gain is on trained types, and unseen types stay about level (0.354 against 0.364). The recipe was picked on this same benchmark, so its score is slightly optimistic.
 
+Exam test, 480 RiddleBench questions never trained on, 16 votes: our entry 136 right (28%), untrained Qwen3-1.7B 109 (23%), untrained Qwen3.5-2B 90 (19%). Details in `NOTES_votes.md`.
+
 Final models: version 5 trained gold+self on every type (5.0 hours; 16 votes on 1,000 puzzles took 34 minutes on 2x T4; output valid). Version 7 trained gold+self+more (3.5 hours; 16 votes on 1,000 puzzles in 34.7 minutes; output valid) and is the backup entry; its data comes from `final_data.py`, which reuses the self-generated solutions of the judge run. Version 13 trains Qwen3.5-2B on the same final data and is our entry (whole run 2 h 50 min on 2x T4; 16 votes on 1,000 puzzles in 32 minutes, 3,329 new tokens per puzzle on average; output valid). More detail on voting and mistakes: `NOTES_votes.md`.
