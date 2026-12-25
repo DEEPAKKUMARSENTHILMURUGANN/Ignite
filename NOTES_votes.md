@@ -68,4 +68,9 @@ One answer: 0.213, 0.167, 0.098. Blood and coding are multiple choice, so guessi
 its own untrained base on number series (56 against 62). The backup model was not tested: Kaggle does not attach a second dataset version in a run.
 
 - Version 15: solutions for the extra puzzles by untrained Qwen3-1.7B. Stopped on purpose after 39 minutes (too slow, nothing kept).
-- Version 16: solutions by a larger teacher, Qwen/Qwen3-8B-AWQ (Apache-2.0), kept only when they reach the confirmed answer (`experiments/teacher_cell.py`). Result to be added.
+- Version 16: teacher Qwen/Qwen3-8B-AWQ crashed on the T4 (illegal memory access in vLLM 0.32); nothing kept.
+- Version 17: teacher runs, 6,326 s. Qwen/Qwen3-8B split over both GPUs failed while starting; Qwen/Qwen3-4B (Apache-2.0) worked. Kept only solutions
+  that reach the known answer: 982 of 1,190 aptitude questions (929 with the same answer at least twice and most often), 239 of 511 made-up
+  operators, 231 of 400 mixed test puzzles. Web of lies ran out of time (only about 1 in 10 right). Cell: `experiments/teacher_cell.py`.
+- Next: `teacher_rest_cell.py` (6,800 Reasoning Gym puzzles; 8 types left out where the 4B model is nearly always wrong), then
+  `bigger_judge_cell.py` against 0.484, then `bigger_final_cell.py`.
