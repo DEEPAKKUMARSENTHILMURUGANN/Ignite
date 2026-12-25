@@ -13,6 +13,12 @@ Family relationships and the Caesar cipher are kept out of the judged extra type
 The recipe was chosen on Qwen3-1.7B, then the same data was used to train Qwen3.5-2B (`experiments/newer_base_trained_cell.py`), which scored higher.
 `experiments/newer_base_final_cell.py` trains the final Qwen3.5-2B on every type; `pipeline.py final` does the same for Qwen3-1.7B. Either way this retrains that recipe on every type. The held-out score applies to the judged model, not directly to the final one.
 
+## Set up and answer puzzles
+Needs Python 3.14 and one NVIDIA GPU. After setup it runs offline and uses no API keys or environment variables.
+1. `pip install -r requirements.txt`
+2. Download the weights to `weights/` (link: to be added at submission). 1,881,825,088 parameters, SHA-256 `18c897507bd9e23f447ad9474a5743377a974532565ab5d7d29805d892c53d37`.
+3. `python solve.py --input test.jsonl --output-dir out --weights-dir weights`. It stops starting new voting rounds after 95 minutes, to stay under the 120-minute limit.
+
 ## Reproduce
 Open `run_on_kaggle.ipynb` on Kaggle (GPU T4 x2) and run MODE = quick, judge, final. Seeds are fixed (0); training logs go to `logs/`.
 Data only: `python build_data.py --kit kit --out data`, then `python check_data.py data/train.jsonl`.
@@ -71,4 +77,4 @@ Rows without a model name are Qwen3-1.7B. A second run of its gold+self+more mod
 
 The last three Qwen3-1.7B rows are from notebook version 6 (2.8 hours); the Qwen3.5-2B rows are from versions 9 and 12. With the same four votes, training raises Qwen3-1.7B from 0.397 to 0.468; the gain is on trained types, and unseen types stay about level (0.354 against 0.364). The recipe was picked on this same benchmark, so its score is slightly optimistic.
 
-Final models: version 5 trained gold+self on every type (5.0 hours; 16 votes on 1,000 puzzles took 34 minutes on 2x T4; output valid). Version 7 trained gold+self+more (3.5 hours; 16 votes on 1,000 puzzles in 34.7 minutes; output valid) and is the backup entry; its data comes from `final_data.py`, which reuses the self-generated solutions of the judge run. Version 13 trains Qwen3.5-2B on the same final data. More detail on voting and mistakes: `NOTES_votes.md`.
+Final models: version 5 trained gold+self on every type (5.0 hours; 16 votes on 1,000 puzzles took 34 minutes on 2x T4; output valid). Version 7 trained gold+self+more (3.5 hours; 16 votes on 1,000 puzzles in 34.7 minutes; output valid) and is the backup entry; its data comes from `final_data.py`, which reuses the self-generated solutions of the judge run. Version 13 trains Qwen3.5-2B on the same final data and is our entry (whole run 2 h 50 min on 2x T4; 16 votes on 1,000 puzzles in 32 minutes, 3,329 new tokens per puzzle on average; output valid). More detail on voting and mistakes: `NOTES_votes.md`.

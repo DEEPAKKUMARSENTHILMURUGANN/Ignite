@@ -52,4 +52,5 @@ and behind on unseen types (0.319 against 0.347 to 0.354). Weak spot: syllogisms
 
 # Final runs
 - Version 7: Qwen3-1.7B, gold+self+more on all types, 16 votes on 1,000 puzzles in 34.7 minutes, 3,147 tokens per puzzle, all answered, VALID. Backup entry.
-- Version 13: Qwen3.5-2B, gold+self+more on all types. Started 24 Dec 23:24 IST; result to be added.
+- Version 13: Qwen3.5-2B, gold+self+more on all types. Started 24 Dec 23:24 IST; finished in 10,182 s. 1,881,825,088 parameters, SHA-256 18c897507bd9e23f447ad9474a5743377a974532565ab5d7d29805d892c53d37. 1,000 puzzles, 16 votes, 32 minutes, 3,329 tokens per puzzle, output valid. This is the entry.
+- Version 14: exam test (`experiments/exam_test_cell.py`), 480 RiddleBench puzzles, 4 models. Started 25 Dec 11:57 IST; result to be added.
