@@ -1,0 +1,92 @@
+"""One Kaggle run: a teacher (Qwen3-4B) solves the extra puzzles, Qwen3.5-2B trains on the kit data plus the correct solutions, then
+FINAL = False scores it on the 1,186 test puzzles (some types held out), FINAL = True trains on all types and does the dry run.
+Cell: import glob; FINAL = False; exec(open(glob.glob("/kaggle/input/**/experiments/bigger_run.py", recursive=True)[0]).read())"""
+import glob, json, os, runpy, shutil, subprocess, sys, time
+os.environ["PYTORCH_ALLOC_CONF"] = "expandable_segments:True"
+os.chdir("/kaggle/working")
+runpy.run_path([f for f in glob.glob("/kaggle/input/**/make_notebook.py", recursive=True) if os.path.exists(os.path.dirname(f) + "/ext/varied.jsonl")][0])
+cells = [c["source"] for c in json.load(open("run_on_kaggle.ipynb"))["cells"] if c["cell_type"] == "code"]
+cells[0] = "MODE = 'bigger'"
+[exec(c, globals()) for c in cells[:-1]]
+os.chdir(CODE)
+sys.path.insert(0, CODE)
+os.makedirs(WORK, exist_ok=True)
+M = "/tmp/q35text"
+S = snapshot_download("Qwen/Qwen3.5-2B", local_dir="/tmp/q35", allow_patterns=["*.json", "*.safetensors", "*.txt", "*.jinja"])
+subprocess.run(["uv", "pip", "install", "-q", "--python", GEN, "peft==0.22.*", "accelerate"], check=True)
+open("/tmp/conv.py", "w").write("import sys, torch\nfrom transformers import AutoModelForCausalLM, AutoTokenizer\nm = AutoModelForCausalLM.from_pretrained(sys.argv[1], dtype=torch.float16)\nm.save_pretrained(sys.argv[2]); AutoTokenizer.from_pretrained(sys.argv[1]).save_pretrained(sys.argv[2])\nprint('PARAMS', type(m).__name__, m.config.model_type, sum(p.numel() for p in m.parameters()))\nprint('MODULES', sorted({n.split('.')[-1] for n, x in m.named_modules() if isinstance(x, torch.nn.Linear)}))\n")
+subprocess.run([GEN, "/tmp/conv.py", S, M], check=True)
+from solve import param_count, weight_hashes
+from evaluate import score, load_predictions
+print("PARAMS in files", param_count(M))
+assert param_count(M) <= 2_000_000_000, "too big"
+T0 = time.time()
+import random, traceback
+from collections import Counter
+K0 = os.path.dirname([f for f in glob.glob("/kaggle/input/**/ext/varied.jsonl", recursive=True)][0])[:-4]
+C = "/tmp/puzzle_code"; shutil.copytree(K0, C, dirs_exist_ok=True); os.chdir(C); sys.path.insert(0, C); KIT = C + "/kit"
+D, B = WORK + "/data", WORK + "/bench_data"
+py = lambda *a: subprocess.run([sys.executable, *a], check=True)
+py("build_data.py", "--kit", KIT, "--out", B)
+h = ["--holdout", "", "--rg-holdout", ""] if FINAL else []
+py("build_data.py", "--kit", KIT, "--out", D, "--kit-per-family", "2000", "--harder-per-family", "1000", *h)
+load = lambda p: [json.loads(l) for l in open(p)]
+norm = lambda q: " ".join(q.split())
+HELD = set() if FINAL else {"blood", "coding", "sl_cipher", "sl_zebra"} | {"rg_" + x for x in ("syllogism", "zebra_puzzles", "color_cube_rotation", "leg_counting", "family_relationships", "caesar_cipher")}
+stop = {norm(r["question"]) for r in load(B + "/bench.jsonl")} | {norm(r["question"]) for r in load(C + "/ext/exam.jsonl")} | {norm(r["question"]) for r in load(C + "/rg/bench.jsonl")}
+os.makedirs(WORK + "/teacher", exist_ok=True)
+OLD = [p for p in glob.glob("/kaggle/input/**/teacher/*.jsonl", recursive=True) if "/code/" not in p]
+for p in OLD: shutil.copy(p, WORK + "/teacher")
+JOBS, DONE = [], {json.loads(l)["id"] for p in OLD if p.endswith("_in.jsonl") and p.replace("_in.jsonl", ".jsonl") in OLD for l in open(p)}
+if not any(os.path.basename(p).startswith("varied") for p in OLD):
+    V = load("ext/varied.jsonl"); print("varied", len(V), dict(Counter(r["family"] for r in V)), flush=True)
+    JOBS += [("varied%d" % i, V[i:i + 1600], "3", "1") for i in range(0, len(V), 1600)]
+WEAK = {"rg_" + x for x in ("binary_alternation", "caesar_cipher", "dice", "self_reference", "spell_backward", "string_manipulation", "string_splitting", "rotten_oranges")}
+R = [r for f in ("rg/pool", "rg/more") for r in load(f + ".jsonl") if r["family"] not in WEAK and r["id"] not in DONE]; random.Random(3).shuffle(R); print("already tried", len(DONE), "left", len(R), flush=True)
+if len(R) > 500: JOBS += [("rest%d_%d" % (len(OLD), i), R[i:i + 1500], "2", "2") for i in range(0, len(R), 1500)]
+if JOBS: snapshot_download("Qwen/Qwen3-4B", local_dir="/tmp/t4", allow_patterns=["*.json", "*.safetensors", "*.txt"])
+for n, x, k, per in JOBS:
+    left, I, X = 4.3 * 3600 - (time.time() - T0), f"{WORK}/teacher/{n}_in.jsonl", f"{WORK}/teacher/{n}.jsonl"
+    if left < 600: print("SKIPPED", n, flush=True); continue
+    open(I, "w").writelines(json.dumps(r, ensure_ascii=False) + "\n" for r in x)
+    try: subprocess.run([GEN, "self_data.py", "--model", "/tmp/t4", "--data", I, "--n", str(len(x)), "--k", k, "--per", per, "--out", X, "--engine", "vllm"], check=True, timeout=left)
+    except Exception as e: print("SOLVING FAILED", n, repr(e)[:300], flush=True); os.system("pkill -9 -f [s]elf_data.py; pkill -9 -f VLL[M]; sleep 8"); continue
+    S = load(X); print("SOLVED", n, len({r["id"].split("-self")[0] for r in S}), "of", len(x), "solutions", len(S), "agreed", sum(r["top"] and r["agree"] > 1 for r in S), "at", round(time.time() - T0), flush=True)
+shutil.rmtree("/tmp/t4", ignore_errors=True)
+try:
+    seen, T = set(), []
+    for p in sorted(glob.glob(WORK + "/teacher/*.jsonl")):
+        if p.endswith("_in.jsonl"): continue
+        for r in load(p):
+            k = (norm(r["question"]), r["solution"])
+            if r["family"] in HELD or k in seen: continue
+            if (r["family"] in ("aptitude", "gsm", "sl_zebra", "sl_brackets") or r["family"].startswith("rv_")) and not (r["top"] and r["agree"] > 1): continue
+            seen.add(k); T.append(r)
+    G = load(D + "/train.jsonl"); n = len(G) + len(T)
+    G, T = [[r for r in x if norm(r["question"]) not in stop] for x in (G, T)]
+    assert not {r["family"] for r in G + T} & HELD
+    print("gold", len(G), "teacher", len(T), "dropped as test puzzles", n - len(G) - len(T), dict(Counter(r["family"] for r in T)), flush=True)
+    assert len(T) > 2000, "too few teacher solutions"
+    for f, x in (("gold", G), ("teacher", T)): open(f"{D}/{f}.jsonl", "w").writelines(json.dumps(r, ensure_ascii=False) + "\n" for r in x)
+    R, U = WORK + "/runs/q35", WORK + "/submission_bigger"; W = U + "/weights/base"
+    gen = lambda *a: subprocess.run([GEN, *a], check=True)
+    gen("-m", "torch.distributed.run", "--standalone", "--nproc_per_node", "2", "train_sft.py", "--model", M, "--train", D + "/gold.jsonl", D + "/teacher.jsonl", "--out", R)
+    gen("merge.py", "--model", M, "--adapter", R + "/adapter", "--alpha", "1.0", "--out", W)
+    shutil.rmtree(R + "/ckpt", ignore_errors=True); shutil.copytree(R + "/logs", U + "/logs", dirs_exist_ok=True)
+    N = param_count(W); assert N <= 2_000_000_000, N
+    r = json.load(open(U + "/logs/run_summary.json")); r["merged_weight_sha256"], r["parameters"], r["recipe"] = weight_hashes(W), N, "Qwen3.5-2B text part, 2,000 kit + 1,000 harder per type + teacher solutions, merged at 1.0"
+    json.dump(r, open(U + "/logs/run_summary.json", "w"), indent=1); print("SUMMARY", N, r["merged_weight_sha256"], flush=True)
+    if FINAL:
+        I = KIT + "/data/dev_unlabeled.jsonl"
+        gen("solve.py", "--input", I, "--output-dir", U + "/dry_run", "--weights-dir", U + "/weights", "--time-limit", "47", "--engine", "vllm")
+        py("validate.py", U + "/dry_run/predictions.csv", I, U + "/dry_run/generations.jsonl")
+    else:
+        from solve import vote, extract_answer
+        O = WORK + "/bench_out"; gen("solve.py", "--input", B + "/bench_inputs.jsonl", "--output-dir", O, "--weights-dir", U + "/weights", "--samples", "4", "--time-limit", "100", "--engine", "vllm")
+        g, Q = {}, load(B + "/bench.jsonl")
+        for r in load(O + "/generations.jsonl"): g.setdefault(r["id"], []).append(r)
+        for k in (1, 4):
+            s, p, f = score({i: vote([extract_answer(x["text"]) for x in v[:k]]) for i, v in g.items()}, Q)
+            print("VOTES", k, round(s, 4), {a: round(b, 4) for a, b in p.items()}, {a: {c: round(d[0] / d[1], 3) for c, d in b.items()} for a, b in f.items()}, "tokens", sum(x["n_tokens"] for v in g.values() for x in v[:k]) / len(g), flush=True)
+except Exception: print("TRAINING FAILED", traceback.format_exc()[-1500:], flush=True)
+print("RUN FINISHED")

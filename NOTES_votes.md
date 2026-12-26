@@ -73,13 +73,14 @@ its own untrained base on number series (56 against 62). The backup model was no
   that reach the known answer: 982 of 1,190 aptitude questions (929 with the same answer at least twice and most often), 239 of 511 made-up
   operators, 231 of 400 mixed test puzzles. Web of lies ran out of time (only about 1 in 10 right). Cell: `experiments/teacher_cell.py`.
 - Next: `teacher_rest_cell.py` (6,800 Reasoning Gym puzzles; 8 types left out where the 4B model is nearly always wrong), then
-  `bigger_judge_cell.py` against 0.484, then `bigger_final_cell.py`.
+  `bigger_run.py` against 0.484.
 - Version 18: short teacher run (Qwen/Qwen3-4B, 2 tries each) with the last GPU minutes, 1,346 s. Solved 888 of 1,200 Reasoning Gym puzzles
   (1,455 correct solutions). 5,600 puzzles left for `teacher_rest_cell.py`.
 - Version 19: cancelled in the queue, used no GPU time; its work moved into version 20.
 - Version 20: cancelled in the queue, used no GPU time. It would have trained on BIG-Bench Hard; its files say that the data should never be used for
   training, so BIG-bench and BIG-Bench Hard were dropped.
-- Version 21: one run for everything (`experiments/bigger_judge_cell.py`): Qwen3-4B solves 4,740 varied puzzles (`make_more.py`: 14 more Reasoning Gym
-  types, 1,500 more AQuA-RAT, 1,000 GSM8K; 3 tries each) and the remaining Reasoning Gym puzzles (2 tries each), then Qwen3.5-2B trains on the kit
-  data plus all solutions, then the usual 1,186 puzzles are scored. A solution is used only if it reaches the known answer; for the 4,740 the same
-  answer must also come up at least twice and most often. Number to beat: 0.484 (4 votes). Result to be added.
+- Version 21: cancelled in the queue, used no GPU time; replaced by version 22 with more puzzle types.
+- Version 22: one run for everything (`experiments/bigger_run.py`, FINAL = False): Qwen3-4B solves the 7,086 puzzles of `ext/varied.jsonl` (3 tries each)
+  and the remaining Reasoning Gym puzzles (2 tries each), then Qwen3.5-2B trains on the kit data plus all correct solutions, then the usual 1,186
+  puzzles are scored. A solution is used only if it reaches the known answer; for the 7,086 the same answer must also come up at least twice and most
+  often. The logic grids are solved but held out here, because grids are one of the unseen test types. Number to beat: 0.484. Result to be added.
