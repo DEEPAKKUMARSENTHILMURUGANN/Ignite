@@ -80,7 +80,9 @@ its own untrained base on number series (56 against 62). The backup model was no
 - Version 20: cancelled in the queue, used no GPU time. It would have trained on BIG-Bench Hard; its files say that the data should never be used for
   training, so BIG-bench and BIG-Bench Hard were dropped.
 - Version 21: cancelled in the queue, used no GPU time; replaced by version 22 with more puzzle types.
-- Version 22: one run for everything (`experiments/bigger_run.py`, FINAL = False): Qwen3-4B solves the 7,086 puzzles of `ext/varied.jsonl` (3 tries each)
+- Version 22: cancelled in the queue, used no GPU time; version 23 is the same run plus two extra tests in the leftover hours (`experiments/extra_tests.py`):
+  merging at 0.7 strength, and a second training with a third of the kit puzzles, so that varied puzzles weigh more. Aim: better unseen types.
+- Version 23: one run for everything (`experiments/bigger_run.py`, FINAL = False): Qwen3-4B solves the 7,086 puzzles of `ext/varied.jsonl` (3 tries each)
   and the remaining Reasoning Gym puzzles (2 tries each), then Qwen3.5-2B trains on the kit data plus all correct solutions, then the usual 1,186
   puzzles are scored. A solution is used only if it reaches the known answer; for the 7,086 the same answer must also come up at least twice and most
   often. The logic grids are solved but held out here, because grids are one of the unseen test types. Number to beat: 0.484. Result to be added.
