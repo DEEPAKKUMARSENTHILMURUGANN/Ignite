@@ -77,7 +77,9 @@ its own untrained base on number series (56 against 62). The backup model was no
 - Version 18: short teacher run (Qwen/Qwen3-4B, 2 tries each) with the last GPU minutes, 1,346 s. Solved 888 of 1,200 Reasoning Gym puzzles
   (1,455 correct solutions). 5,600 puzzles left for `teacher_rest_cell.py`.
 - Version 19: cancelled in the queue, used no GPU time; its work moved into version 20.
-- Version 20: one run for everything (`experiments/bigger_judge_cell.py`): Qwen3-4B solves 6,146 varied puzzles (`make_more.py`: 15 BIG-Bench Hard
-  logic types, 1,500 more AQuA-RAT, 1,000 GSM8K; 3 tries each) and the remaining Reasoning Gym puzzles (2 tries each), then Qwen3.5-2B trains on the
-  kit data plus all solutions, then the usual 1,186 puzzles are scored. A solution is used only if it reaches the known answer; for the public
-  word and logic sets the same answer must also come up at least twice and most often. Number to beat: 0.484 (4 votes). Result to be added.
+- Version 20: cancelled in the queue, used no GPU time. It would have trained on BIG-Bench Hard; its files say that the data should never be used for
+  training, so BIG-bench and BIG-Bench Hard were dropped.
+- Version 21: one run for everything (`experiments/bigger_judge_cell.py`): Qwen3-4B solves 4,740 varied puzzles (`make_more.py`: 14 more Reasoning Gym
+  types, 1,500 more AQuA-RAT, 1,000 GSM8K; 3 tries each) and the remaining Reasoning Gym puzzles (2 tries each), then Qwen3.5-2B trains on the kit
+  data plus all solutions, then the usual 1,186 puzzles are scored. A solution is used only if it reaches the known answer; for the 4,740 the same
+  answer must also come up at least twice and most often. Number to beat: 0.484 (4 votes). Result to be added.

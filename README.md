@@ -36,7 +36,7 @@ Data only: `python build_data.py --kit kit --out data`, then `python check_data.
 | Extra puzzle types, `rg/` | Reasoning Gym 0.1.25, github.com/open-thought/reasoning-gym; made by `make_rg.py` | Apache-2.0 |
 | Prepared, not yet trained on: `ext/synlogic.jsonl` (1,319 puzzles, 3 types) | SynLogic, huggingface.co/datasets/MiniMaxAI/SynLogic; picked by `make_ext.py` | MIT |
 | Prepared, not yet trained on: `ext/aptitude.jsonl` (1,200 real aptitude questions) | AQuA-RAT, huggingface.co/datasets/deepmind/aqua_rat; picked and checked by `make_aqua.py` | Apache-2.0 |
-| Fetched by `make_more.py`, not yet in the entry: 15 logic types (3,646 puzzles) | BIG-Bench Hard, github.com/suzgunmirac/BIG-Bench-Hard (fixed commit) | MIT |
+| Fetched by `make_more.py`, not yet in the entry: 14 more puzzle types (2,240 puzzles) | Reasoning Gym 0.1.25, github.com/open-thought/reasoning-gym | Apache-2.0 |
 | Fetched by `make_more.py`, not yet in the entry: 1,000 word problems | GSM8K train, github.com/openai/grade-school-math (fixed commit) | MIT |
 | Writes solutions for the extra puzzles, never used to answer the test | Qwen/Qwen3-4B | Apache-2.0 |
 | Extra test only: `ext/exam.jsonl` (1,599 exam puzzles) | RiddleBench, huggingface.co/datasets/ai4bharat/RiddleBench | "cc" on the dataset page, CC0 in the paper; never trained on |
