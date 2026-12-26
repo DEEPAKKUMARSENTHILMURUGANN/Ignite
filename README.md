@@ -42,6 +42,7 @@ Data only: `python build_data.py --kit kit --out data`, then `python check_data.
 | `ext/varied.jsonl`: 1,000 word problems | GSM8K train, github.com/openai/grade-school-math (fixed commit) | MIT |
 | `ext/part_A.jsonl`, `ext/part_B.jsonl`, prepared but not used yet: 18,058 more puzzles of the same kinds (28 + 16 Reasoning Gym types, GSM8K train, brackets), to be solved by team members with `experiments/solve_part.py` | Reasoning Gym 0.1.25, GSM8K, SynLogic; made by `make_parts.py` | Apache-2.0, MIT, MIT |
 | `ext/part_C.jsonl`, prepared but not used yet: 4,121 puzzles of 11 further types | Reasoning Gym 0.1.25 (6 types), SynLogic (5 types); made by `make_part_c.py` | Apache-2.0, MIT |
+| `ext/part_D.jsonl`, prepared but not used yet: 4,400 puzzles of 11 further types (4x4 grids, matrices, paths, anagram groups, button presses) | Reasoning Gym 0.1.25; each question asks for one part of the answer, worked out again by `make_part_d.py`; only puzzles with a single solution | Apache-2.0 |
 | Writes solutions for the extra puzzles, never used to answer the test | Qwen/Qwen3-4B | Apache-2.0 |
 | Extra test only: `ext/exam.jsonl` (1,599 exam puzzles) | RiddleBench, huggingface.co/datasets/ai4bharat/RiddleBench | "cc" on the dataset page, CC0 in the paper; never trained on |
 | Self-generated solutions | sampled from Qwen3-1.7B | from an Apache-2.0 model |

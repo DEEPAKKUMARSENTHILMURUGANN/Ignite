@@ -92,3 +92,5 @@ its own untrained base on number series (56 against 62). The backup model was no
 - Version 24: the final training on all types (`experiments/bigger_run.py`, FINAL = True), queued 26 Dec 23:24 IST next to version 23 because Kaggle's
   GPU queue is many hours long (kaggle.com/discussions/product-feedback/766456). It solves the varied puzzles itself. It is used only if version 23
   beats 0.484. The team members' parts are not in it.
+- Part C was queued by a team member at about 23:42 IST on 26 Dec. Part D (`make_part_d.py`, 4,400 puzzles, 11 further Reasoning Gym types) was prepared the same night for another
+  team member's account. Our answer had to fit the library's answer: 4 button puzzles didn't and were left out.
