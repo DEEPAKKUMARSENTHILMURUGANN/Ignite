@@ -102,3 +102,4 @@ its own untrained base on number series (56 against 62). The backup model was no
 - Kaggle lets each account have two GPU runs at a time. Version 23 needed about 43 minutes for its first 1,600 puzzles (3 tries each), so a part takes about 1.6 seconds per puzzle: A and B 4 hours each, C and D 2, H 3.5, I 2.7.
   First 1,600 puzzles in version 23: 1,088 solved, 951 with the same right answer at least twice. Parts H and I (`make_part_hi.py`) are F+E and G+Beam, to use the two places per account better.
 - 27 Dec, about 01:00 IST: parts A and B were cancelled in the queue (no GPU used). Queued instead by the team members in their own accounts: C and H (first member), D and I (second member).
+- Part J (`make_part_j.py`, 4,480 puzzles, 56 more types, 80 each) prepared on 27 Dec at the owner's request; up to 199 types in all. 367 answers worked out again; 11 set puzzles whose answer text differed from ours were left out. The other answers rely on the authors' programs.
