@@ -40,6 +40,7 @@ Data only: `python build_data.py --kit kit --out data`, then `python check_data.
 | `ext/varied.jsonl`: 526 logic grids, 400 bracket errors (each bracket answer checked again) | SynLogic, huggingface.co/datasets/MiniMaxAI/SynLogic | MIT |
 | `ext/varied.jsonl`: 2,600 more aptitude questions, checked like the first 1,200 | AQuA-RAT, huggingface.co/datasets/deepmind/aqua_rat | Apache-2.0 |
 | `ext/varied.jsonl`: 1,000 word problems | GSM8K train, github.com/openai/grade-school-math (fixed commit) | MIT |
+| `ext/part_A.jsonl`, `ext/part_B.jsonl`, prepared but not used yet: 18,058 more puzzles of the same kinds (28 + 16 Reasoning Gym types, GSM8K train, brackets), to be solved by team members with `experiments/solve_part.py` | Reasoning Gym 0.1.25, GSM8K, SynLogic; made by `make_parts.py` | Apache-2.0, MIT, MIT |
 | Writes solutions for the extra puzzles, never used to answer the test | Qwen/Qwen3-4B | Apache-2.0 |
 | Extra test only: `ext/exam.jsonl` (1,599 exam puzzles) | RiddleBench, huggingface.co/datasets/ai4bharat/RiddleBench | "cc" on the dataset page, CC0 in the paper; never trained on |
 | Self-generated solutions | sampled from Qwen3-1.7B | from an Apache-2.0 model |

@@ -16,10 +16,10 @@ TYPES = {"ab": ("sequence", {"length": 7}), "acre": ("word", {}), "course_schedu
 DAYS = "Monday Tuesday Wednesday Thursday Friday Saturday Sunday".split()
 
 
-def rgym(name, n):
+def rgym(name, n, seed=11):
     import reasoning_gym
     kind, opt = TYPES[name]; seen = set()
-    for e in reasoning_gym.create_dataset(name, size=6 * n, seed=11, **opt):
+    for e in reasoning_gym.create_dataset(name, size=6 * n, seed=seed, **opt):
         q, a = e["question"].strip(), str(e["answer"]).strip()
         if name == "fraction_simplification":
             x, y = map(int, re.findall(r"\d+", q)[:2]); g = math.gcd(x, y)
