@@ -44,6 +44,7 @@ Data only: `python build_data.py --kit kit --out data`, then `python check_data.
 | `ext/part_C.jsonl`, prepared but not used yet: 4,121 puzzles of 11 further types | Reasoning Gym 0.1.25 (6 types), SynLogic (5 types); made by `make_part_c.py` | Apache-2.0, MIT |
 | `ext/part_D.jsonl`, prepared but not used yet: 4,400 puzzles of 11 further types (4x4 grids, matrices, paths, anagram groups, button presses) | Reasoning Gym 0.1.25; each question asks for one part of the answer, worked out again by `make_part_d.py`; only puzzles with a single solution | Apache-2.0 |
 | `ext/part_E.jsonl`, prepared but not used yet: 3,192 puzzles of 11 further types | SynLogic (7 types), Reasoning Gym 0.1.25 (4 types); each answer worked out again by `make_part_e.py`; only puzzles whose asked part is certain | MIT, Apache-2.0 |
+| `ext/part_F.jsonl`, prepared but not used yet: 4,550 puzzles of 13 further types (ages, overlapping groups, clock angles, schedules, routes and more) | Udgam Logic Puzzles by Udgam Labs, huggingface.co/datasets/udgamlabs/logic-puzzles; every answer worked out again by `make_part_f.py` | CC-BY-4.0 |
 | Writes solutions for the extra puzzles, never used to answer the test | Qwen/Qwen3-4B | Apache-2.0 |
 | Extra test only: `ext/exam.jsonl` (1,599 exam puzzles) | RiddleBench, huggingface.co/datasets/ai4bharat/RiddleBench | "cc" on the dataset page, CC0 in the paper; never trained on |
 | Self-generated solutions | sampled from Qwen3-1.7B | from an Apache-2.0 model |

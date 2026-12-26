@@ -95,3 +95,5 @@ its own untrained base on number series (56 against 62). The backup model was no
 - Part C was queued by a team member at about 23:42 IST on 26 Dec. Part D (`make_part_d.py`, 4,400 puzzles, 11 further Reasoning Gym types) was prepared the same night for another
   team member's account. Our answer had to fit the library's answer: 4 button puzzles didn't and were left out.
 - Part E (`make_part_e.py`, 3,192 puzzles, 11 further types from SynLogic and Reasoning Gym) prepared on 27 Dec. 6 campsite puzzles whose answer didn't fit ours were left out. With parts C to E the training data could cover up to 100 types.
+- Part F (`make_part_f.py`, 4,550 puzzles, 13 types from Udgam Logic Puzzles, CC-BY-4.0) prepared on 27 Dec; all answers that we could work out again were the same as the published ones. Looked at and not used:
+  Enigmata-Data (non-commercial licence, and it contains a folder of BIG-bench tasks), K-and-K knights-and-knaves (non-commercial licence), InternBootcamp (licence not confirmed).
