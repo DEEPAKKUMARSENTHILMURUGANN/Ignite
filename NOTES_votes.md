@@ -89,3 +89,6 @@ its own untrained base on number series (56 against 62). The backup model was no
 - Compute rule: asked on Discord on 26 Dec 2026 whether registered members may each use their own Kaggle account to prepare training data for the
   one shared model; h4rsh answered at 22:46 IST: "Yeah, that's allowed. We assumed people will use 2-3 accounts." Parts A and B were queued that
   evening by two team members in their own accounts; their GPU hours must be added to the report.
+- Version 24: the final training on all types (`experiments/bigger_run.py`, FINAL = True), queued 26 Dec 23:24 IST next to version 23 because Kaggle's
+  GPU queue is many hours long (kaggle.com/discussions/product-feedback/766456). It solves the varied puzzles itself. It is used only if version 23
+  beats 0.484. The team members' parts are not in it.
