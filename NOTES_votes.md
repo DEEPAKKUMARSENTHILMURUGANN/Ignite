@@ -86,3 +86,6 @@ its own untrained base on number series (56 against 62). The backup model was no
   and the remaining Reasoning Gym puzzles (2 tries each), then Qwen3.5-2B trains on the kit data plus all correct solutions, then the usual 1,186
   puzzles are scored. A solution is used only if it reaches the known answer; for the 7,086 the same answer must also come up at least twice and most
   often. The logic grids are solved but held out here, because grids are one of the unseen test types. Number to beat: 0.484. Result to be added.
+- Compute rule: asked on Discord on 26 Dec 2026 whether registered members may each use their own Kaggle account to prepare training data for the
+  one shared model; h4rsh answered at 22:46 IST: "Yeah, that's allowed. We assumed people will use 2-3 accounts." Parts A and B were queued that
+  evening by two team members in their own accounts; their GPU hours must be added to the report.
