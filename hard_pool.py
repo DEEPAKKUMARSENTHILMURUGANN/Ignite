@@ -27,6 +27,7 @@ if __name__ == "__main__":
     ap = argparse.ArgumentParser()
     ap.add_argument("--kit", required=True); ap.add_argument("--skip", nargs="+", required=True); ap.add_argument("--out", required=True); ap.add_argument("--seed", type=int, default=11)
     ap.add_argument("--more", type=int, default=0, help="also new puzzles of difficulty 3 (this many per weak type) and 2 (half as many)")
+    ap.add_argument("--most", type=int, default=0, help="keep at most this many puzzles")
     a = ap.parse_args()
     stop = {norm(json.loads(l)["question"]) for p in a.skip for l in open(p)}
     kit, out, rng = load(f"{a.kit}/data/train.jsonl"), [], random.Random(a.seed)
@@ -40,4 +41,4 @@ if __name__ == "__main__":
     for r in out:
         if norm(r["question"]) not in seen: seen.add(norm(r["question"])); rows.append(r)
     assert len({r["id"] for r in rows}) == len(rows)
-    rng.shuffle(rows); dump(a.out, rows); print("pool", len(rows))
+    rng.shuffle(rows); rows = rows[:a.most] if a.most else rows; dump(a.out, rows); print("pool", len(rows))

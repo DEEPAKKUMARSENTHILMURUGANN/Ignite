@@ -1,7 +1,8 @@
 """One Kaggle run: a teacher (Qwen3-4B) solves the extra puzzles, Qwen3.5-2B trains on the kit data plus the correct solutions, then
 FINAL = False scores it on the 1,186 test puzzles (some types held out), FINAL = True trains on all types and does the dry run.
 Cell: import glob; FINAL = False; exec(open(glob.glob("/kaggle/input/**/experiments/bigger_run.py", recursive=True)[0]).read())"""
-import glob, json, os, runpy, shutil, subprocess, sys, time
+import glob, json, os, runpy, shutil, signal, subprocess, sys, time
+START = time.time()
 os.environ["PYTORCH_ALLOC_CONF"] = "expandable_segments:True"
 os.chdir("/kaggle/working")
 runpy.run_path([f for f in sorted(glob.glob("/kaggle/input/**/make_notebook.py", recursive=True), key=lambda f: "/code/" in f) if os.path.exists(os.path.dirname(f) + "/ext/varied.jsonl")][0])
@@ -32,6 +33,26 @@ h = ["--holdout", "", "--rg-holdout", ""] if FINAL else []
 py("build_data.py", "--kit", KIT, "--out", D, "--kit-per-family", str(globals().get("KIT_PER", 2000)), "--harder-per-family", "1000", "--hardest-per-family", str(globals().get("HARDEST", 0)) if FINAL else "0", "--weak-kit", str(globals().get("WEAK_KIT", 0)), *h)
 load = lambda p: [json.loads(l) for l in open(p)]
 norm = lambda q: " ".join(q.split())
+
+
+def guarded(*a, quiet=240, first=900, tries=6):
+    """Runs the training and starts it again from its last checkpoint when it stops or when no step ends for `quiet` seconds (a run once froze at 40% and used up three GPU hours)."""
+    beat = R + "/beat"
+    for i in range(tries):
+        if os.path.exists(beat): os.remove(beat)
+        t, p = time.time(), subprocess.Popen([GEN, *a], start_new_session=True)
+        while p.poll() is None:
+            time.sleep(5)
+            if time.time() - (os.path.getmtime(beat) if os.path.exists(beat) else t + first - quiet) > quiet and not os.path.exists(R + "/adapter"): print("TRAINING IS STUCK, starting again from the last checkpoint", flush=True); break
+        if p.poll() == 0: return
+        try: os.killpg(p.pid, signal.SIGKILL)
+        except ProcessLookupError: pass
+        os.system("pkill -9 -f [t]rain_sft.py"); time.sleep(20)
+        print("training try", i + 1, "ended at step", open(beat).read() if os.path.exists(beat) else 0, "exit", p.poll(), "checkpoints", os.listdir(R + "/ckpt") if os.path.isdir(R + "/ckpt") else [], flush=True)
+        shutil.rmtree(R + "/adapter", ignore_errors=True)
+    raise RuntimeError("training did not finish")
+
+
 FRESH = {r["family"] for r in load(C + "/ext/fresh.jsonl")}     # never trained on, so the last model also has a score on new types
 HELD = FRESH if FINAL else FRESH | {"blood", "coding", "sl_cipher", "sl_zebra"} | {"rg_" + x for x in ("syllogism", "zebra_puzzles", "color_cube_rotation", "leg_counting", "family_relationships", "caesar_cipher")}
 stop = {norm(r["question"]) for r in load(B + "/bench.jsonl")} | {norm(r["question"]) for r in load(C + "/ext/exam.jsonl")} | {norm(r["question"]) for r in load(C + "/rg/bench.jsonl")} | {norm(r["question"]) for r in load(C + "/ext/fresh.jsonl")} | {norm(r["question"]) for r in load(C + "/ext/probe.jsonl")}
@@ -82,7 +103,7 @@ try:
         try:
             H = WORK + "/hard"; os.makedirs(H, exist_ok=True); t = time.time()
             open(H + "/skip.jsonl", "w").writelines(json.dumps({"question": q}) + "\n" for q in stop)
-            py("hard_pool.py", "--kit", KIT, "--skip", D + "/train.jsonl", H + "/skip.jsonl", "--out", H + "/pool.jsonl", "--seed", str(globals().get("POOL_SEED", 11)), "--more", str(globals().get("POOL_MORE", 0)))
+            py("hard_pool.py", "--kit", KIT, "--skip", D + "/train.jsonl", H + "/skip.jsonl", "--out", H + "/pool.jsonl", "--seed", str(globals().get("POOL_SEED", 11)), "--more", str(globals().get("POOL_MORE", 0)), "--most", str(globals().get("POOL_MOST", 0)))
             pool = load(H + "/pool.jsonl"); open(H + "/in.jsonl", "w").writelines(json.dumps({"id": r["id"], "question": r["question"]}) + "\n" for r in pool)
             subprocess.run([GEN, "solve.py", "--input", H + "/in.jsonl", "--output-dir", H + "/out", "--weights-dir", V[-1], "--samples", "2", "--per-round", "1", "--time-limit", str(globals().get("POOL_MINUTES", 80)), "--engine", "vllm"], check=True, timeout=9000)
             from hard_pool import wrong
@@ -98,7 +119,7 @@ try:
         weak = ("blood", "calendar", "coding", "scheduling", "seating"); c, g0 = Counter(), []
         for r in G:
             if r["id"] in HARD: g0.append(r); continue
-            k = (norm(r["question"]) in was, r["family"]); lim = 800 if k[0] else 2000 if r["family"] in weak else 700
+            k = (norm(r["question"]) in was, r["family"]); lim = globals().get("OLD_PER", 800) if k[0] else 2000 if r["family"] in weak else 700
             if c[k] < lim: c[k] += 1; g0.append(r)
         c2, t0_ = Counter(), []
         for r in T:
@@ -117,14 +138,15 @@ try:
     print("gold", len(G), "teacher", len(T), "dropped as test puzzles", n - len(G) - len(T), dict(Counter(r["family"] for r in T)), flush=True)
     assert len(T) > 2000, "too few teacher solutions"
     for f, x in (("gold", G), ("teacher", T), ("check", CK)): open(f"{D}/{f}.jsonl", "w").writelines(json.dumps(r, ensure_ascii=False) + "\n" for r in x)
+    NG, NT = len(G), len(T); del G, T          # the training reads the files
     R, U = WORK + "/runs/q35", WORK + "/submission_bigger"; W = U + "/weights/base"
     gen = lambda *a: subprocess.run([GEN, *a], check=True)
     M0 = V[0] + "/base" if globals().get("CONTINUE") else M
-    gen("-m", "torch.distributed.run", "--standalone", "--nproc_per_node", "2", "train_sft.py", "--model", M0, "--train", D + "/gold.jsonl", D + "/teacher.jsonl", *([D + "/check.jsonl"] if CK else []), "--out", R, "--seed", str(globals().get("SEED", 0)), "--lr", str(globals().get("LR", 1e-4)))
+    guarded("-m", "torch.distributed.run", "--standalone", "--nproc_per_node", "2", "train_sft.py", "--model", M0, "--train", D + "/gold.jsonl", D + "/teacher.jsonl", *([D + "/check.jsonl"] if CK else []), "--out", R, "--seed", str(globals().get("SEED", 0)), "--lr", str(globals().get("LR", 1e-4)), "--stop-at", str(START + 60 * STOP_MINUTES if globals().get("STOP_MINUTES") else 0))
     gen("merge.py", "--model", M0, "--adapter", R + "/adapter", "--alpha", "1.0", "--out", W)
     shutil.rmtree(R + "/ckpt", ignore_errors=True); shutil.copytree(R + "/logs", U + "/logs", dirs_exist_ok=True)
     N = param_count(W); assert N <= 2_000_000_000, N
-    r = json.load(open(U + "/logs/run_summary.json")); r["merged_weight_sha256"], r["parameters"], r["recipe"] = weight_hashes(W), N, f"Qwen3.5-2B text part, {len(G)} kit-type + {len(T)} teacher solutions, merged at 1.0"
+    r = json.load(open(U + "/logs/run_summary.json")); r["merged_weight_sha256"], r["parameters"], r["recipe"] = weight_hashes(W), N, f"Qwen3.5-2B text part, {NG} kit-type + {NT} teacher solutions, merged at 1.0"
     json.dump(r, open(U + "/logs/run_summary.json", "w"), indent=1); print("SUMMARY", N, r["merged_weight_sha256"], flush=True)
     if FINAL and not globals().get("DRY_RUN", True): print("dry run skipped: last_test.py runs this model", flush=True)
     elif FINAL:

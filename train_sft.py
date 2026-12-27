@@ -3,9 +3,10 @@
 torchrun --nproc_per_node 2 train_sft.py --model <base> --train data/train.jsonl data/self.jsonl --out runs/a
 Writes <out>/adapter and the <out>/logs folder required for submission."""
 import argparse, glob, hashlib, json, os, platform, random, sys, time
+from array import array
 import torch, transformers
 from peft import LoraConfig, get_peft_model
-from transformers import AutoModelForCausalLM, AutoTokenizer, Trainer, TrainingArguments
+from transformers import AutoModelForCausalLM, AutoTokenizer, Trainer, TrainerCallback, TrainingArguments
 from solve import prompt
 
 
@@ -35,13 +36,28 @@ def write_logs(a, trainer, t0, stats):
               open(f"{d}/run_summary.json", "w"), indent=1)
 
 
+class Beat(TrainerCallback):
+    """After every step the first GPU writes a sign of life, which experiments/bigger_run.py watches. Training ends early, on all GPUs at the same step, at `stop_at` (clock time)."""
+    def __init__(self, path, stop_at): self.path, self.stop_at = path, stop_at
+
+    def on_step_end(self, args, state, control, **k):
+        if state.is_world_process_zero:
+            with open(self.path, "w") as f: f.write(str(state.global_step))
+            if state.global_step % 200 == 0: print("STEP", state.global_step, "free memory", {l.split(":")[0]: round(int(l.split()[1]) / 1e6, 1) for l in open("/proc/meminfo") if l.startswith(("MemAvailable", "Shmem:"))}, "GB", flush=True)
+        if self.stop_at and state.global_step % 10 == 0:
+            late = torch.tensor([float(time.time() > self.stop_at)], device="cuda" if torch.cuda.is_available() else "cpu")
+            if torch.distributed.is_initialized(): torch.distributed.all_reduce(late)
+            if late.item() > 0: control.should_training_stop = True; print("training stops at the time limit, step", state.global_step, flush=True)
+        return control
+
+
 def main():
     ap = argparse.ArgumentParser()
     ap.add_argument("--model", required=True); ap.add_argument("--train", nargs="+", required=True); ap.add_argument("--out", required=True)
     ap.add_argument("--n", type=int, default=0, help="use only this many rows (0 = all)")
     ap.add_argument("--epochs", type=float, default=1.0); ap.add_argument("--lr", type=float, default=1e-4); ap.add_argument("--rank", type=int, default=16)
     ap.add_argument("--max-len", type=int, default=2048); ap.add_argument("--micro-bs", type=int, default=8); ap.add_argument("--max-tokens", type=int, default=3072); ap.add_argument("--grad-accum", type=int, default=1)
-    ap.add_argument("--save-steps", type=int, default=200); ap.add_argument("--seed", type=int, default=0)
+    ap.add_argument("--save-steps", type=int, default=200); ap.add_argument("--stop-at", type=float, default=0, help="clock time (seconds) at which training ends early"); ap.add_argument("--seed", type=int, default=0)
     a = ap.parse_args()
     t0, rank0, cuda = time.time(), int(os.environ.get("RANK", 0)) == 0, torch.cuda.is_available()
     tok = AutoTokenizer.from_pretrained(a.model)
@@ -49,24 +65,25 @@ def main():
     rows = [json.loads(l) for p in a.train for l in open(p)]
     rng = random.Random(a.seed); rng.shuffle(rows)
     rows = rows[:a.n] if a.n else rows
+    os.makedirs(a.out, exist_ok=True)
     enc, long_ = [], 0
     for r in rows:
         p = tok(prompt(tok, r["question"]), add_special_tokens=False)["input_ids"]
         s = tok(r["solution"] + tok.eos_token, add_special_tokens=False)["input_ids"]
         if len(s) > 1000 or len(p) + len(s) > a.max_len: long_ += 1; continue      # must fit the 1,024-token answer limit
-        enc.append((p + s, [-100] * len(p) + s, r.get("family") == "check"))
+        enc.append((array("i", p + s), array("i", [-100] * len(p) + s), r.get("family") == "check"))          # arrays: a tenth of the memory of lists
     # batches of similar length, in random order: less padding, so more puzzles per hour
     enc.sort(key=lambda e: (e[2], len(e[0])))              # yes/no checks get their own batches: next to long solutions one word would hardly count
     bat = []
     for e in enc:                                          # at most micro_bs rows and max_tokens tokens, so long batches fit in 16 GB
         if bat and bat[-1][0][2] == e[2] and len(bat[-1]) < a.micro_bs and (len(bat[-1]) + 1) * len(e[0]) <= a.max_tokens: bat[-1].append(e)
         else: bat.append([e])
-    rng.shuffle(bat)
+    rng.shuffle(bat); del rows
     stats = {"rows": len(enc), "dropped_too_long": long_, "tokens": sum(len(e[0]) for e in enc)}
     if rank0: print(stats, flush=True)
 
     def collate(x):
-        b = x[0]; m = max(len(e[0]) for e in b); pad = lambda v, f: torch.tensor([e + [f] * (m - len(e)) for e in v])
+        b = x[0]; m = max(len(e[0]) for e in b); pad = lambda v, f: torch.tensor([list(e) + [f] * (m - len(e)) for e in v])
         return {"input_ids": pad([e[0] for e in b], tok.pad_token_id), "labels": pad([e[1] for e in b], -100),
                 "attention_mask": pad([[1] * len(e[0]) for e in b], 0)}
     model = AutoModelForCausalLM.from_pretrained(a.model, dtype=torch.float16 if cuda else torch.float32,
@@ -83,8 +100,8 @@ def main():
     args = TrainingArguments(output_dir=f"{a.out}/ckpt", per_device_train_batch_size=1, gradient_accumulation_steps=a.grad_accum, learning_rate=a.lr,
                              num_train_epochs=a.epochs, lr_scheduler_type="cosine", warmup_steps=max(1, steps // 30), logging_steps=10,
                              save_steps=a.save_steps, save_total_limit=1, fp16=cuda, use_cpu=not cuda, report_to=[], remove_unused_columns=False,
-                             ddp_find_unused_parameters=False, seed=a.seed, dataloader_num_workers=0)
-    tr = Trainer(model=model, args=args, train_dataset=bat, data_collator=collate)
+                             ddp_find_unused_parameters=False, seed=a.seed, dataloader_num_workers=0, dataloader_pin_memory=False)
+    tr = Trainer(model=model, args=args, train_dataset=bat, data_collator=collate, callbacks=[Beat(f"{a.out}/beat", a.stop_at)])
     tr.train(resume_from_checkpoint=bool(glob.glob(f"{a.out}/ckpt/checkpoint-*")))
     if rank0:
         tr.model.save_pretrained(f"{a.out}/adapter")

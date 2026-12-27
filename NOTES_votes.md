@@ -196,3 +196,9 @@ The self-check is used in the entry only if the final test shows a gain. Checks 
 - Version 23, unseen: blood relations (.24) and coding (.16) were kept out on purpose and are trained on since version 24; the four other types reach .55.
 - Marks such as "White**" (353 of 4,744 answers) cost nothing: the vote and the scorer both ignore them.
 - `experiments/test_cell_1.py`: version 24 with 8 votes, the untrained model on the 8 new types, one general tip in the prompt, and temperature 1.0 instead of 0.6. About 1.7 GPU hours. What wins is used for all later models.
+
+## Training A froze, 27 December
+- Version 27 (Training A) froze at step 2,570 of 6,382: from 14,540 s on, single steps took 14, 42, 91, 180 s, and after 15,533 s none ended (GPU 1's all-reduce timed out after 30 minutes, then the watchdog hung as well). Noticed at 23:28 IST and stopped after 7.1 hours; about 3 hours of these were lost to the freeze, and nothing could be saved. The cause is not known: no error came before it, and version 24 ran 3,000 steps with the same code. Owner's hours: 24:05 of 30 used.
+- `experiments/bigger_run.py` now watches the training: every step leaves a sign of life; after 4 minutes without one, everything is killed and training goes on from the last checkpoint (every 200 steps). Free memory is printed every 200 steps, the token lists take much less memory, and training can end by itself at a set time (`STOP_MINUTES`). Tried on a tiny model on two processes: stopped by force at step 7, restarted from checkpoint 6, finished; the time limit ended both processes at step 20.
+- Training B (first member's account) finished after 20,055 s.
+- `experiments/last_run_5.py` (called A2) replaces Training A: Training C's recipe from version 24's model, at most 285 minutes.
