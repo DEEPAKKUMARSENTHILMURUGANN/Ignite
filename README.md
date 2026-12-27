@@ -88,6 +88,7 @@ Our local benchmark, 1,186 puzzles, 24 December 2026 (Kaggle notebook version 4,
 | Qwen3.5-2B untrained, 4 votes | 0.301 | 0.458 | 0.275 | 0.235 | 2,864 |
 | Qwen3.5-2B gold+self+more, strength 1.0 | 0.438 | 0.636 | 0.623 | 0.254 | 267 |
 | **Qwen3.5-2B gold+self+more, strength 1.0, 4 votes** | **0.484** | 0.664 | 0.614 | 0.319 | 1,083 |
+| **Qwen3.5-2B gold + teacher solutions for more types (version 23), 4 votes** | **0.592** | 0.706 | 0.752 | 0.433 | 1,015 |
 
 Rows without a model name are Qwen3-1.7B. A second run of its gold+self+more model scored 0.463 with 4 votes, so differences of about 0.01 are noise.
 

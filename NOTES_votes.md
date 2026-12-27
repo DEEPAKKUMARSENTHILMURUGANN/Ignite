@@ -104,3 +104,18 @@ its own untrained base on number series (56 against 62). The backup model was no
 - 27 Dec, about 01:00 IST: parts A and B were cancelled in the queue (no GPU used). Queued instead by the team members in their own accounts: C and H (first member), D and I (second member).
 - Part J (`make_part_j.py`, 4,480 puzzles, 56 more types, 80 each) prepared on 27 Dec at the owner's request; up to 199 types in all. 367 answers worked out again; 11 set puzzles whose answer text differed from ours were left out. The other answers rely on the authors' programs.
 - Part J made stronger on 27 Dec: 57 more logic and aptitude types in front (`make_part_j_more.py`), 11,320 puzzles and 113 types in all, about 5 GPU hours for the teacher. Left out: Test of Time (its authors forbid training on it), StepGame (known template mistakes), a set of synthetic Indian reasoning puzzles (rounding mistakes), LogicBench dilemma and whom-to-believe questions (wrong answers found while reading samples), NLGraph Hamilton paths (every answer is Yes).
+
+# Version 23, the comparison run with more puzzle types (finished 27 Dec 2026)
+32,733 s in all. Teacher: 4,864 of 7,086 varied puzzles solved (4,221 agreed), 3,187 of 4,500 Reasoning Gym puzzles; the last batch was skipped for time. Training: 17,994 kit-type
+rows and 12,254 teacher solutions, 8,842 s. Same 1,186 test puzzles as before, the held-out types not trained on. 1,881,825,088 parameters, SHA-256 of the judged model 68388720b03d410fdf00da62ce59f13845717ff39adcf82d28563c425a34f07e.
+
+| model | votes | objective | seen | harder | unseen | tokens per puzzle |
+|---|---|---|---|---|---|---|
+| version 12 (before) | 4 | 0.4841 | 0.6639 | 0.6143 | 0.3194 | 1,083 |
+| **version 23, more types** | 1 | 0.5346 | 0.6806 | 0.7389 | 0.3500 | 261 |
+| **version 23, more types** | 4 | **0.5919** | 0.7056 | 0.7524 | 0.4333 | 1,015 |
+| same, merged at 0.7 | 4 | 0.5548 | 0.6806 | 0.5787 | 0.4611 | |
+| a third of the kit puzzles | 4 | 0.5424 | 0.6639 | 0.5661 | 0.4514 | |
+
+Unseen types, 4 votes: syllogism .867, zebra .633, cube rotation .350, leg counting .350, blood .242, coding .158 (the last two are trained on in the final model).
+Weak trained types: seating .533 (harder .650), scheduling .550 (.650), calendar .583 (.661). The plain recipe wins, so version 24 (same recipe, all types) is worth finishing.
