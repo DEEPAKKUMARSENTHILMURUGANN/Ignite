@@ -6,8 +6,14 @@ Training on the model's own correct reasoning is meant to teach the new skill wh
 possible (the kit's baseline loses accuracy on unseen types). Labels are used here, for TRAINING puzzles only."""
 import argparse, json, os, random, subprocess, sys
 from collections import Counter
-from evaluate import extract_answer, normalize_answer as normalize
+from evaluate import extract_answer as extract, normalize_answer as normalize
 import solve
+
+
+def extract_answer(text):
+    """The kit's function stops with an error on an "ANSWER: " line with nothing after it."""
+    try: return extract(text)
+    except IndexError: return ""
 
 
 def normalize_answer(ans, kind):
@@ -51,6 +57,8 @@ if __name__ == "__main__":
     eng = solve.engine(a.model, a.shard, a.engine)
     tok = eng.tok if isinstance(eng, solve.HF) else eng.llm.get_tokenizer()
     outs = eng([solve.prompt(tok, r["question"]) for r in rows], a.k, a.temperature, 0.95, 77 + a.shard)
+    with open(f"{a.out}.raw{a.shard}", "w") as f:            # kept until the checking below is done, so that an error there loses nothing
+        for r, o in zip(rows, outs): f.write(json.dumps({"id": r["id"], "outs": [list(x) for x in o]}) + "\n")
     tot, hit = Counter(), Counter()
     with open(f"{a.out}.{a.shard}", "w") as f:
         for r, o in zip(rows, outs):
@@ -61,4 +69,5 @@ if __name__ == "__main__":
             agree = {"agree": said[right], "asked": len(o), "top": bool(said) and said[right] == max(said.values())}
             for j, t in enumerate(ts):
                 f.write(json.dumps({**r, **agree, "id": f"{r['id']}-self{j}", "solution": t}, ensure_ascii=False) + "\n")
+    os.remove(f"{a.out}.raw{a.shard}")
     print("share of samples correct:", {f: round(hit[f] / tot[f], 3) for f in sorted(tot)})

@@ -43,6 +43,9 @@ JOBS, DONE = [], {json.loads(l)["id"] for p in OLD if p.endswith("_in.jsonl") an
 if not any(os.path.basename(p).startswith("varied") for p in OLD):
     V = load("ext/varied.jsonl"); print("varied", len(V), dict(Counter(r["family"] for r in V)), flush=True)
     JOBS += [("varied%d" % i, V[i:i + 1600], "3", "1") for i in range(0, len(V), 1600)]
+if globals().get("LOST"):          # puzzles of part K whose solutions were lost when the checking stopped with an error
+    V = [r for r in load("ext/lost.jsonl") if r["family"] not in HELD]; print("lost puzzles", len(V), flush=True)
+    JOBS += [("lost%d" % i, V[i:i + 1000], "3", "1") for i in range(0, len(V), 1000)]
 WEAK = {"rg_" + x for x in ("binary_alternation", "caesar_cipher", "dice", "self_reference", "spell_backward", "string_manipulation", "string_splitting", "rotten_oranges")}
 R = [r for f in ("rg/pool", "rg/more") for r in load(f + ".jsonl") if r["family"] not in WEAK and r["id"] not in DONE]; random.Random(3).shuffle(R); print("already tried", len(DONE), "left", len(R), flush=True)
 if len(R) > 500 and globals().get("SOLVE", True): JOBS += [("rest%d_%d" % (len(OLD), i), R[i:i + 1500], "2", "2") for i in range(0, len(R), 1500)]

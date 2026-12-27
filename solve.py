@@ -19,7 +19,7 @@ NESTED_RE = re.compile(r"[*_`#\s]*(?:final\s+)?ANSWER[*_`]*\s*[:：]\s*(.+)", re
 def extract_answer(text):
     """Same rule as the official scorer: the text after the last ANSWER:."""
     m = ANSWER_RE.findall(text or "")
-    ans = m[-1].strip().splitlines()[0].strip() if m else ""
+    ans = (m[-1].strip().splitlines() or [""])[0].strip() if m else ""      # an empty "ANSWER: " line must not stop the run (the kit's version does)
     n = NESTED_RE.match(ans)
     while n:
         ans = n.group(1).strip()
