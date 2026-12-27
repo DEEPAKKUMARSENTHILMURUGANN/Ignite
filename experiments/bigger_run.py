@@ -32,8 +32,9 @@ h = ["--holdout", "", "--rg-holdout", ""] if FINAL else []
 py("build_data.py", "--kit", KIT, "--out", D, "--kit-per-family", "2000", "--harder-per-family", "1000", "--hardest-per-family", str(globals().get("HARDEST", 0)) if FINAL else "0", *h)
 load = lambda p: [json.loads(l) for l in open(p)]
 norm = lambda q: " ".join(q.split())
-HELD = set() if FINAL else {"blood", "coding", "sl_cipher", "sl_zebra"} | {"rg_" + x for x in ("syllogism", "zebra_puzzles", "color_cube_rotation", "leg_counting", "family_relationships", "caesar_cipher")}
-stop = {norm(r["question"]) for r in load(B + "/bench.jsonl")} | {norm(r["question"]) for r in load(C + "/ext/exam.jsonl")} | {norm(r["question"]) for r in load(C + "/rg/bench.jsonl")}
+FRESH = {r["family"] for r in load(C + "/ext/fresh.jsonl")}     # never trained on, so the last model also has a score on new types
+HELD = FRESH if FINAL else FRESH | {"blood", "coding", "sl_cipher", "sl_zebra"} | {"rg_" + x for x in ("syllogism", "zebra_puzzles", "color_cube_rotation", "leg_counting", "family_relationships", "caesar_cipher")}
+stop = {norm(r["question"]) for r in load(B + "/bench.jsonl")} | {norm(r["question"]) for r in load(C + "/ext/exam.jsonl")} | {norm(r["question"]) for r in load(C + "/rg/bench.jsonl")} | {norm(r["question"]) for r in load(C + "/ext/fresh.jsonl")}
 os.makedirs(WORK + "/teacher", exist_ok=True)
 OLD = [p for p in glob.glob("/kaggle/input/**/teacher/*.jsonl", recursive=True) if "/code/" not in p]
 for p in OLD: shutil.copy(p, WORK + "/teacher")
