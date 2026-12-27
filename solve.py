@@ -60,6 +60,17 @@ class VLLM:
         return [[(o.text, len(o.token_ids), (o.cumulative_logprob or 0.0) / max(1, len(o.token_ids))) for o in r.outputs] for r in self.llm.generate(prompts, sp)]
 
 
+    def check(self, texts):
+        """How likely the model's next word is yes rather than no (one new token each)."""
+        import math
+        from vllm import SamplingParams
+        tok = self.llm.get_tokenizer(); yes, no = [tok(w, add_special_tokens=False)["input_ids"][0] for w in ("yes", "no")]; out = []
+        for r in self.llm.generate(texts, SamplingParams(temperature=0.0, max_tokens=1, logprobs=20)):
+            d = r.outputs[0].logprobs[0]; y, n = [math.exp(d[t].logprob) if t in d else 0.0 for t in (yes, no)]
+            out.append((r.outputs[0].text, (y + 1e-6) / (y + n + 2e-6)))
+        return out
+
+
 class HF:
     def __init__(self, path, seed):
         import torch
@@ -148,9 +159,10 @@ def worker(a, rows, k, t_start):
     eng = engine(a.model, seed=k, kind=a.engine)
     ps = [prompt(eng.tok if isinstance(eng, HF) else eng.llm.get_tokenizer(), r["question"]) for r in rows]
     gens, done, rnd, last = {r["id"]: [] for r in rows}, 0, 0, 0.0
+    limit = a.time_limit - (a.check_minutes if a.check else 0)
     while done < a.samples:
         n = 1 if done == 0 else min(a.per_round, a.samples - done)
-        left = a.time_limit * 60 - (time.time() - t_start)
+        left = limit * 60 - (time.time() - t_start)
         if done and last * n * 1.15 > left:         # 'last' = seconds per sample in the slowest round so far
             print(f"[{k}] stopping after {done} samples, {left / 60:.0f} min left", flush=True)
             break
@@ -160,6 +172,39 @@ def worker(a, rows, k, t_start):
         done, rnd, last = done + n, rnd + 1, max(last, (time.time() - t) / n)
         write_atomic(f"{a.output_dir}/part{k}.jsonl", lambda f: f.writelines(json.dumps(g, ensure_ascii=False) + "\n" for r in rows for g in gens[r["id"]]))
         print(f"[{k}] {done} sample(s) per puzzle, {time.time() - t_start:.0f}s since start", flush=True)
+    if a.check and isinstance(eng, VLLM):
+        try: self_check(a, eng, rows, gens, t_start)
+        except Exception as e: print(f"[{k}] self-check stopped, plain votes are used:", repr(e)[:300], flush=True)
+        write_atomic(f"{a.output_dir}/part{k}.jsonl", lambda f: f.writelines(json.dumps(g, ensure_ascii=False) + "\n" for r in rows for g in gens[r["id"]]))
+
+
+def self_check(a, eng, rows, gens, t_start):
+    """The model says yes or no to its own solutions of the puzzles where its answers differ, closest votes first; each check is logged as a generation of one token."""
+    from check import question
+    tok, todo = eng.llm.get_tokenizer(), []
+    for r in rows:
+        G = [g for g in gens[r["id"]] if extract_answer(g["text"]) and g["n_tokens"] < MAX_NEW_TOKENS]; n = Counter(vote_key(extract_answer(g["text"])) for g in G)
+        if len(n) < 2: continue
+        seen, top = Counter(), max(n.values()) / len(G)
+        for g in G:
+            key = vote_key(extract_answer(g["text"]))
+            if seen[key] < 3: seen[key] += 1; todo.append((top, r, g))          # at most 3 solutions of each answer
+    todo.sort(key=lambda x: x[0]); t0, size = time.time(), 1000
+    for i in range(0, len(todo), size):
+        spent = time.time() - t0
+        if i and time.time() - t_start + spent / i * size * 1.15 > a.time_limit * 60: print("self-check out of time after", i, "of", len(todo), flush=True); break
+        part = todo[i:i + size]
+        for (_, r, g), (text, p) in zip(part, eng.check([prompt(tok, question(r["question"], g["text"])) for _, r, g in part])):
+            g["yes"] = round(p, 4); gens[r["id"]].append({"id": r["id"], "sample": 1000 + g["sample"], "n_tokens": 1, "text": text, "checks": g["sample"]})
+    print("self-check", len(todo), "solutions,", round(time.time() - t0), "s", flush=True)
+
+
+def check_votes(gs, power=1.0):
+    """Weights of the answers: (chance of yes) ** power; an answer's unchecked solutions get the mean of its checked ones. All 1 without checks."""
+    keys = [vote_key(extract_answer(g["text"])) for g in gs]; y = {}
+    for k, g in zip(keys, gs):
+        if "yes" in g: y.setdefault(k, []).append(g["yes"])
+    return [max(1e-6, g.get("yes", sum(y[k]) / len(y[k]) if k in y else 1.0 if not y else 0.5)) ** power for k, g in zip(keys, gs)]
 
 
 def main():
@@ -170,6 +215,7 @@ def main():
     ap.add_argument("--top-p", type=float, default=0.95)
     ap.add_argument("--time-limit", type=float, default=95, help="minutes; no new round starts if it would pass this (rule: 120)")
     ap.add_argument("--engine", default="auto", choices=["auto", "vllm", "hf"]); ap.add_argument("--workers", type=int, default=0)
+    ap.add_argument("--check", type=int, default=0, help="1: the model also checks its own solutions where its answers differ"); ap.add_argument("--check-minutes", type=float, default=20)
     ap.add_argument("--worker", type=int, default=-1); ap.add_argument("--t0", type=float, default=0)
     a = ap.parse_args()
     t0 = a.t0 or time.time()
@@ -191,7 +237,7 @@ def main():
         if n_gpu:
             env["CUDA_VISIBLE_DEVICES"] = str(k % n_gpu)
         cmd = [sys.executable, os.path.abspath(__file__)] + [x for f in ("input", "output_dir", "weights_dir", "samples", "per_round", "temperature", "top_p",
-               "time_limit", "engine") for x in ("--" + f.replace("_", "-"), str(getattr(a, f)))] + ["--workers", str(W), "--worker", str(k), "--t0", str(t0)]
+               "time_limit", "engine", "check", "check_minutes") for x in ("--" + f.replace("_", "-"), str(getattr(a, f)))] + ["--workers", str(W), "--worker", str(k), "--t0", str(t0)]
         procs.append(subprocess.Popen(cmd, env=env))
     codes = [p.wait() for p in procs]
     gens = {r["id"]: [] for r in rows}
@@ -199,7 +245,8 @@ def main():
         if os.path.exists(f"{a.output_dir}/part{k}.jsonl"):
             for l in open(f"{a.output_dir}/part{k}.jsonl", encoding="utf-8"):
                 g = json.loads(l); gens[g["id"]].append(g)
-    ans = {i: vote([extract_answer(g["text"]) for g in gs]) for i, gs in gens.items()}
+    tries = {i: [g for g in gs if "checks" not in g] for i, gs in gens.items()}
+    ans = {i: vote([extract_answer(g["text"]) for g in gs], check_votes(gs) if a.check else None) for i, gs in tries.items()}
 
     def preds(f):
         w = csv.writer(f); w.writerow(["id", "answer"]); w.writerows([r["id"], ans[r["id"]]] for r in rows)
@@ -211,7 +258,7 @@ def main():
     import transformers
     tot = sum(g["n_tokens"] for gs in gens.values() for g in gs)
     info = {"n_params": param_count(a.model), "base_model": a.model, "adapter": None, "weight_sha256": weight_hashes(a.model), "n_puzzles": len(rows),
-            "n_answered": sum(bool(x) for x in ans.values()), "samples_per_puzzle": sum(map(len, gens.values())) / max(1, len(rows)),
+            "n_answered": sum(bool(x) for x in ans.values()), "samples_per_puzzle": sum(map(len, tries.values())) / max(1, len(rows)),
             "mean_generated_tokens": tot / max(1, len(rows)), "replicas": W, "gpus": [torch.cuda.get_device_name(i) for i in range(n_gpu)],
             "torch": torch.__version__, "transformers": transformers.__version__, "python": platform.python_version(), "wall_seconds": round(time.time() - t0, 1)}
     json.dump(info, open(f"{a.output_dir}/run_info.json", "w"), indent=1)

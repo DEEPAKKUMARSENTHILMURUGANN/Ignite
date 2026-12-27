@@ -7,6 +7,7 @@ Base model: the text part of Qwen3.5-2B (1,881,825,088 parameters, Apache-2.0), 
 2. **Self-generated data** (`self_data.py`): the untrained Qwen3-1.7B attempts training puzzles and 20 more types from Reasoning Gym (`rg/`); its own correct, short solutions are kept.
 3. **LoRA fine-tuning** (`train_sft.py`), then **merging at full or 0.6 strength** (`merge.py`) to keep more of the base model's general skill.
 4. **Voting** (`solve.py`): one greedy answer plus sampled ones, as many as the time limit allows. The puzzle text only goes to the model.
+5. **Self-check** (`check.py`, only in Training C): the model also learns to say whether one of its own solutions is right, and that weighs its vote. Used only if the final test shows a gain.
 
 `pipeline.py judge` trains gold / self / gold+self / gold+self+more (14 further Reasoning Gym types, `rg/more.jsonl`) with **blood relations, coding and four Reasoning Gym types (syllogisms, zebra puzzles, cube rotation, leg counting) held out**, and picks the best by the official metric.
 Family relationships and the Caesar cipher are kept out of the judged extra types, because they are close to blood relations and coding.

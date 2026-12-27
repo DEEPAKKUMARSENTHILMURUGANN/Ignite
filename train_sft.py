@@ -54,12 +54,12 @@ def main():
         p = tok(prompt(tok, r["question"]), add_special_tokens=False)["input_ids"]
         s = tok(r["solution"] + tok.eos_token, add_special_tokens=False)["input_ids"]
         if len(s) > 1000 or len(p) + len(s) > a.max_len: long_ += 1; continue      # must fit the 1,024-token answer limit
-        enc.append((p + s, [-100] * len(p) + s))
+        enc.append((p + s, [-100] * len(p) + s, r.get("family") == "check"))
     # batches of similar length, in random order: less padding, so more puzzles per hour
-    enc.sort(key=lambda e: len(e[0]))
+    enc.sort(key=lambda e: (e[2], len(e[0])))              # yes/no checks get their own batches: next to long solutions one word would hardly count
     bat = []
     for e in enc:                                          # at most micro_bs rows and max_tokens tokens, so long batches fit in 16 GB
-        if bat and len(bat[-1]) < a.micro_bs and (len(bat[-1]) + 1) * len(e[0]) <= a.max_tokens: bat[-1].append(e)
+        if bat and bat[-1][0][2] == e[2] and len(bat[-1]) < a.micro_bs and (len(bat[-1]) + 1) * len(e[0]) <= a.max_tokens: bat[-1].append(e)
         else: bat.append([e])
     rng.shuffle(bat)
     stats = {"rows": len(enc), "dropped_too_long": long_, "tokens": sum(len(e[0]) for e in enc)}

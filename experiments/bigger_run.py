@@ -29,7 +29,7 @@ D, B = WORK + "/data", WORK + "/bench_data"
 py = lambda *a: subprocess.run([sys.executable, *a], check=True)
 py("build_data.py", "--kit", KIT, "--out", B)
 h = ["--holdout", "", "--rg-holdout", ""] if FINAL else []
-py("build_data.py", "--kit", KIT, "--out", D, "--kit-per-family", "2000", "--harder-per-family", "1000", "--hardest-per-family", str(globals().get("HARDEST", 0)) if FINAL else "0", "--weak-kit", str(globals().get("WEAK_KIT", 0)), *h)
+py("build_data.py", "--kit", KIT, "--out", D, "--kit-per-family", str(globals().get("KIT_PER", 2000)), "--harder-per-family", "1000", "--hardest-per-family", str(globals().get("HARDEST", 0)) if FINAL else "0", "--weak-kit", str(globals().get("WEAK_KIT", 0)), *h)
 load = lambda p: [json.loads(l) for l in open(p)]
 norm = lambda q: " ".join(q.split())
 FRESH = {r["family"] for r in load(C + "/ext/fresh.jsonl")}     # never trained on, so the last model also has a score on new types
@@ -59,7 +59,7 @@ for n, x, k, per in JOBS:
     S = load(X); print("SOLVED", n, len({r["id"].split("-self")[0] for r in S}), "of", len(x), "solutions", len(S), "agreed", sum(r["top"] and r["agree"] > 1 for r in S), "at", round(time.time() - T0), flush=True)
 shutil.rmtree("/tmp/t4", ignore_errors=True)
 try:
-    seen, T, cut = set(), [], []
+    seen, T, cut, CK = set(), [], [], []
     from sums import wrong_sum
     from solve import extract_answer as last_answer
     from self_data import normalize_answer as plain
@@ -75,7 +75,9 @@ try:
             T.append(r)
     if cut: print("left out for a wrong sum or an unreadable answer", len(cut), dict(Counter(cut)), flush=True)
     G = load(D + "/train.jsonl"); n = len(G) + len(T)
-    V = sorted(glob.glob("/kaggle/input/**/submission_bigger/weights", recursive=True))
+    V = sorted(p for p in glob.glob("/kaggle/input/**/submission_bigger/weights", recursive=True) if globals().get("BEST", "") in p)
+    if globals().get("CONTINUE"): assert len(V) == 1 and os.path.isdir(V[0] + "/base"), ("CONTINUE needs exactly one earlier model, set BEST to a part of its path", V)
+    HARD = set()
     if globals().get("HARD_POOL") and V:          # the earlier model answers fresh puzzles twice; those it misses join the training data
         try:
             H = WORK + "/hard"; os.makedirs(H, exist_ok=True); t = time.time()
@@ -84,10 +86,26 @@ try:
             pool = load(H + "/pool.jsonl"); open(H + "/in.jsonl", "w").writelines(json.dumps({"id": r["id"], "question": r["question"]}) + "\n" for r in pool)
             subprocess.run([GEN, "solve.py", "--input", H + "/in.jsonl", "--output-dir", H + "/out", "--weights-dir", V[-1], "--samples", "2", "--per-round", "1", "--time-limit", "80", "--engine", "vllm"], check=True, timeout=7200)
             from hard_pool import wrong
-            X, m = wrong(pool, load(H + "/out/generations.jsonl")); G += X; n += len(X)
+            X, m = wrong(pool, load(H + "/out/generations.jsonl")); G += X; n += len(X); HARD = {r["id"] for r in X}
+            if globals().get("CHECK"):          # the same tries teach the model to check a solution
+                from check import rows as checks
+                CK = checks(pool, load(H + "/out/generations.jsonl"), CHECK); print("CHECKS", len(CK), dict(Counter(r["answer"] for r in CK)), flush=True)
             open(H + "/hard.jsonl", "w").writelines(json.dumps(r, ensure_ascii=False) + "\n" for r in X)
             print("HARD", len(X), "of", m, dict(Counter((r["family"], r["difficulty"]) for r in X)), round(time.time() - t), "s", flush=True)
         except Exception: print("HARD POOL FAILED, training goes on without it", traceback.format_exc()[-800:], flush=True); os.system("pkill -9 -f [s]olve.py; pkill -9 -f VLL[M]; sleep 8")
+    if globals().get("CONTINUE"):          # train the earlier model further: everything it hasn't seen, plus a part of the old rows so that it forgets nothing
+        P0 = os.path.dirname(os.path.dirname(V[0])) + "/data/"; was = {norm(r["question"]) for f in ("gold", "teacher") for r in load(P0 + f + ".jsonl")}; rr = random.Random(5); rr.shuffle(G); rr.shuffle(T)
+        weak = ("blood", "calendar", "coding", "scheduling", "seating"); c, g0 = Counter(), []
+        for r in G:
+            if r["id"] in HARD: g0.append(r); continue
+            k = (norm(r["question"]) in was, r["family"]); lim = 800 if k[0] else 2000 if r["family"] in weak else 700
+            if c[k] < lim: c[k] += 1; g0.append(r)
+        c2, t0_ = Counter(), []
+        for r in T:
+            k = (norm(r["question"]) in was, r["family"])
+            if not k[0] or c2[k] < 60: c2[k] += 1; t0_.append(r)
+        print("CONTINUE from", V[0], "kit rows", len(G), "->", len(g0), "(missed", len(HARD), "new", sum(v for k, v in c.items() if not k[0]), "old", sum(v for k, v in c.items() if k[0]), ") solutions", len(T), "->", len(t0_), "of them new", sum(v for k, v in c2.items() if not k[0]), flush=True)
+        G, T = g0, t0_; n = len(G) + len(T)
     if globals().get("CLEARER"):          # the same puzzles and answers, with the small steps of the kit's solutions written out
         from clearer import clearer, plain_ending
         T = [{**r, "solution": plain_ending(r)} for r in T]
@@ -98,11 +116,12 @@ try:
     assert not {r["family"] for r in G + T} & HELD
     print("gold", len(G), "teacher", len(T), "dropped as test puzzles", n - len(G) - len(T), dict(Counter(r["family"] for r in T)), flush=True)
     assert len(T) > 2000, "too few teacher solutions"
-    for f, x in (("gold", G), ("teacher", T)): open(f"{D}/{f}.jsonl", "w").writelines(json.dumps(r, ensure_ascii=False) + "\n" for r in x)
+    for f, x in (("gold", G), ("teacher", T), ("check", CK)): open(f"{D}/{f}.jsonl", "w").writelines(json.dumps(r, ensure_ascii=False) + "\n" for r in x)
     R, U = WORK + "/runs/q35", WORK + "/submission_bigger"; W = U + "/weights/base"
     gen = lambda *a: subprocess.run([GEN, *a], check=True)
-    gen("-m", "torch.distributed.run", "--standalone", "--nproc_per_node", "2", "train_sft.py", "--model", M, "--train", D + "/gold.jsonl", D + "/teacher.jsonl", "--out", R, "--seed", str(globals().get("SEED", 0)))
-    gen("merge.py", "--model", M, "--adapter", R + "/adapter", "--alpha", "1.0", "--out", W)
+    M0 = V[0] + "/base" if globals().get("CONTINUE") else M
+    gen("-m", "torch.distributed.run", "--standalone", "--nproc_per_node", "2", "train_sft.py", "--model", M0, "--train", D + "/gold.jsonl", D + "/teacher.jsonl", *([D + "/check.jsonl"] if CK else []), "--out", R, "--seed", str(globals().get("SEED", 0)), "--lr", str(globals().get("LR", 1e-4)))
+    gen("merge.py", "--model", M0, "--adapter", R + "/adapter", "--alpha", "1.0", "--out", W)
     shutil.rmtree(R + "/ckpt", ignore_errors=True); shutil.copytree(R + "/logs", U + "/logs", dirs_exist_ok=True)
     N = param_count(W); assert N <= 2_000_000_000, N
     r = json.load(open(U + "/logs/run_summary.json")); r["merged_weight_sha256"], r["parameters"], r["recipe"] = weight_hashes(W), N, f"Qwen3.5-2B text part, {len(G)} kit-type + {len(T)} teacher solutions, merged at 1.0"

@@ -177,3 +177,16 @@ Put together as in the real run (with a stand-in for the hard-pool answers): 52,
 - `check_data.py` on 9,741 newly generated hard puzzles: 0 wrong. The organisers' own puzzles use some wordings that this check can't read; their published answers are kept.
 - 26 of the types had fewer than 20 solutions.
 - `ext/probe.jsonl` (20 puzzles of each of the 19 new kinds) stays out of training; `last_test.py` scores models A and B on it before Training C.
+
+## Where version 23 loses points, and what Training C does about it (27 December)
+
+| Finding in the logs | Change |
+|---|---|
+| Starter-kit types ("seen", 4 tries): a right answer is among the tries for 86%, the vote wins 71%. Harder split 83% and 75%, unseen 58% and 43% | Self-check (`check.py`, `solve.py --check 1`): the same model learns to say if a solution is right; its yes counts in the vote |
+| Seating .53, scheduling .55, calendar .58 on the organisers' puzzles, worse than on our own harder ones (.65) | All organisers' puzzles of the weak types, not 5,000 of 6,250 |
+| Wrong step inside a list ("seats 2 and 4 would break clue 1"), one wrong sum, one day too many | `clearer.py` (in Trainings A and B already), `ext/steps.jsonl` |
+| More kit puzzles raise seen and harder, fewer raise unseen (version 23 against its one-third variant: .752/.433 and .566/.451) | C trains the better of A and B further instead of starting from Qwen, with old rows mixed in, so old and new both stay |
+| 7 to 16 votes differ by about .01 | No more hours for extra votes; the vote's weights instead |
+
+Continued training, simulated without a GPU: about 22,400 kit-type rows (up to 7,800 missed ones, 8,100 unseen, 6,400 old), 13,400 solutions, 5,000 checks. Expected about 5.5 hours instead of 9 to 10.
+The self-check is used in the entry only if the final test shows a gain. Checks are logged in generations.jsonl as generations of one token. No label was wrong among the 5,000 practice checks built from stand-in answers.
