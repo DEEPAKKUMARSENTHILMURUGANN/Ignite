@@ -13,7 +13,7 @@ norm = lambda q: " ".join(q.split())
 
 def wrong(pool, generations):
     """The pool rows that the model answered wrong at least once, and how many rows it answered at all."""
-    from evaluate import normalize_answer as N
+    from self_data import normalize_answer as N      # the version that survives very long numbers
     from solve import extract_answer
     ok = {}
     P = {r["id"]: r for r in pool}
