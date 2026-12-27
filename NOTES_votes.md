@@ -152,3 +152,7 @@ Not scored yet: `experiments/last_test.py`. One T4 would need about twice as lon
 - Cause of the lost batches found in the log of part K (27 Dec, 14:30 IST): the kit's extract_answer stops with an IndexError when an answer line is empty ("ANSWER: " and nothing after it). Lost: 4,320 of part K's 7,320 puzzles (batches 0, 1500 and 6000), not 3,000. **solve.py had the same bug: one such answer would have stopped the final run without predictions.** Fixed in solve.py and self_data.py; on 200,000 random texts the fixed version never stops and gives the kit's result wherever the kit gives one. self_data.py now also keeps the raw answers until the checking is done.
 - Versions 25 and 26 were cancelled in the queue (0 GPU hours); version 26 because of this bug. The lost puzzles (`ext/lost.jsonl`, 4,026 without the fresh types) are solved again inside training 3.
 - Version 27: Training 2 (called Training A with the owner; Training 3 is Training B) with puzzle-model version 9 (fixed code), queued 27 Dec 14:36 IST. The new steps were run once without a GPU before the start, with a stand-in for the model that also gives empty and very long answers. Expected 8.2 to 8.6 hours; 16:59 of the 30 weekly hours were used before.
+
+## Training B queued (27 Dec, 14:50 IST)
+
+Runs on Pravinthaa's Kaggle account (own notebook, Version 1, GPU T4 x2) with `experiments/last_run_3.py`. Inputs: puzzle-model v9 and puzzle-model-comparison-run v7, shared view-only. Its GPU hours count in the report. Its model may be submitted only if the organisers say yes.
