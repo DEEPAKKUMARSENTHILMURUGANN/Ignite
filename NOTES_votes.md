@@ -162,3 +162,5 @@ Runs on Pravinthaa's Kaggle account (own notebook, Version 1, GPU T4 x2) with `e
 "Submission should be on unstop. Also, the dry run is dropped. And keep the GitHub repo private until the deadline. Past the deadline, make it public so that we can access it." Not answered yet: submitting a model trained on a team member's account, deadline, video length.
 
 Training A at 18:35 IST: 7,847 s in, loss about 0.11, 14% of the epoch, no errors; expected total about 8.8 h.
+
+Training A, hard-pool step: version 24's model missed 6,354 of 14,406 fresh kit-type puzzles at least once in two tries (60 minutes); most were coding, scheduling, seating and calendar. Training data: 76,651 rows, 31.7 million tokens, 113 rows left out as too long.
