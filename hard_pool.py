@@ -26,6 +26,7 @@ def wrong(pool, generations):
 if __name__ == "__main__":
     ap = argparse.ArgumentParser()
     ap.add_argument("--kit", required=True); ap.add_argument("--skip", nargs="+", required=True); ap.add_argument("--out", required=True); ap.add_argument("--seed", type=int, default=11)
+    ap.add_argument("--more", type=int, default=0, help="also new puzzles of difficulty 3 (this many per weak type) and 2 (half as many)")
     a = ap.parse_args()
     stop = {norm(json.loads(l)["question"]) for p in a.skip for l in open(p)}
     kit, out, rng = load(f"{a.kit}/data/train.jsonl"), [], random.Random(a.seed)
@@ -34,6 +35,7 @@ if __name__ == "__main__":
             left = [r for r in kit if r["family"] == f and norm(r["question"]) not in stop]
             out += rng.sample(left, min(k, len(left)))
         out += gen(fams, 4, n4, 1989 + a.seed) + gen(fams, 5, n5, 1989 + a.seed)
+    if a.more: out += gen(WEAK, 3, a.more, 2989 + a.seed) + gen(WEAK, 2, a.more // 2, 2989 + a.seed)
     seen, rows = set(stop), []
     for r in out:
         if norm(r["question"]) not in seen: seen.add(norm(r["question"])); rows.append(r)

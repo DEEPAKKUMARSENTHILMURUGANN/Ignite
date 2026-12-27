@@ -190,3 +190,9 @@ Put together as in the real run (with a stand-in for the hard-pool answers): 52,
 
 Continued training, simulated without a GPU: about 22,400 kit-type rows (up to 7,800 missed ones, 8,100 unseen, 6,400 old), 13,400 solutions, 5,000 checks. Expected about 5.5 hours instead of 9 to 10.
 The self-check is used in the entry only if the final test shows a gain. Checks are logged in generations.jsonl as generations of one token. No label was wrong among the 5,000 practice checks built from stand-in answers.
+
+### Hard pool of Training C made bigger, first test on a third account (27 December, evening)
+- The hard pool only had fresh puzzles of difficulty 4 and 5, while the errors of version 23 are at difficulty 2 and 3 too (calendar, seating, scheduling). `hard_pool.py --more 1200` adds 8,904 of them for the weak types: 23,536 instead of about 14,600. `check_data.py` worked all 8,904 out again: 0 wrong, 0 duplicates.
+- Version 23, unseen: blood relations (.24) and coding (.16) were kept out on purpose and are trained on since version 24; the four other types reach .55.
+- Marks such as "White**" (353 of 4,744 answers) cost nothing: the vote and the scorer both ignore them.
+- `experiments/test_cell_1.py`: version 24 with 8 votes, the untrained model on the 8 new types, one general tip in the prompt, and temperature 1.0 instead of 0.6. About 1.7 GPU hours. What wins is used for all later models.
