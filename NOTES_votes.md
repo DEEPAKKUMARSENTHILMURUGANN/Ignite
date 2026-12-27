@@ -207,3 +207,19 @@ The self-check is used in the entry only if the final test shows a gain. Checks 
 - Training B: the log ends with exit code -9 (killed by the system) at step 2,239 of 4,698, after steps had become slower (4 to 26 s): the computer's memory was full. "Successfully ran" on Kaggle only means that the notebook ended. Training A shows the same slowdown before it froze at step 2,570, so the same cause is very likely; not proven. What fills the memory is not known yet; free memory is now printed every 200 steps.
 - `train_sft.py --min-free 4`: with less than 4 GB left, all processes save a checkpoint at the same step and stop, and `guarded` in bigger_run.py starts them again with empty memory.
 - `experiments/resume_run.py`: goes on with a broken run from its last checkpoint. Tried on a tiny model: broken at step 12 of 20 and resumed, the result was identical to a run without a break (largest difference 0.0). Used for Training B from step 2,200.
+
+## Test 1 of version 24 (28 Dec, 1,986 puzzles, 2 x T4)
+| model | votes | temperature | our objective | seen | harder | other types (V24 trained on them) | 8 new types | RiddleBench |
+|---|---|---|---|---|---|---|---|---|
+| V24 | 1 | 0.6 | .700 | .725 | .774 | .632 | .284 | .188 |
+| V24 | 4 | 0.6 | .729 | .742 | .782 | .683 | .369 | .246 |
+| V24 | 8 | 0.6 | .744 | .761 | .779 | .707 | .397 | .306 |
+| V24 | 4 | 1.0 | .742 | .769 | .770 | .701 | .388 | .271 |
+| V24 + tip in the prompt | 4 | 0.6 | .628 | .661 | .579 | .643 | .391 | .292 |
+| untrained | 4 | 0.6 | - | - | - | - | .400 | - |
+
+- .744 is not a score on new types. With the 8 new types as the unseen part, 8 votes give .761^.3 x .779^.3 x .397^.4 = .591.
+- Training did not raise the 8 new types: .397 with 8 votes (.369 with 4) against .400 untrained with 4.
+- A tip in the prompt hurts. Weighting sure answers does not help. Temperature 1.0 is level with or better than 0.6 at 4 votes (small difference).
+- 8 votes took 56 minutes on two T4s for 1,986 puzzles.
+- Next: test_cell_2.py mixes V24 with the untrained weights (6/7 and 3/4 of V24), 4 votes at temperature 1.0, compared with the .742 / .388 row.
