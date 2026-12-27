@@ -31,10 +31,13 @@ def vote_key(a):
     return re.sub(r"[\s*`\"'.,;:!]+$", "", re.sub(r"^[\s*`\"']+", "", a)).lower()
 
 
-def vote(answers):
-    """answers: raw answers, greedy first. Returns the most common one; ties go to the earliest."""
+def vote(answers, weights=None):
+    """answers: raw answers, greedy first. Returns the most common one; ties go to the earliest.
+    weights: optional, how sure the model was of each answer (its own token probabilities)."""
     keys = ["" if re.search(r"\d{25}", a) else vote_key(a) for a in answers]     # the scorer stops on such long numbers
-    n = Counter(k for k in keys if k)
+    n = Counter()
+    for k, w in zip(keys, weights or [1] * len(keys)):
+        if k: n[k] += w
     if not n:
         return ""
     best = max(n, key=lambda k: (n[k], -keys.index(k)))
@@ -53,8 +56,8 @@ class VLLM:
 
     def __call__(self, prompts, n, temperature, top_p, seed):
         from vllm import SamplingParams
-        sp = SamplingParams(n=n, temperature=temperature, top_p=top_p if temperature else 1.0, max_tokens=MAX_NEW_TOKENS, seed=seed)
-        return [[(o.text, len(o.token_ids)) for o in r.outputs] for r in self.llm.generate(prompts, sp)]
+        sp = SamplingParams(n=n, temperature=temperature, top_p=top_p if temperature else 1.0, max_tokens=MAX_NEW_TOKENS, seed=seed, logprobs=0)
+        return [[(o.text, len(o.token_ids), (o.cumulative_logprob or 0.0) / max(1, len(o.token_ids))) for o in r.outputs] for r in self.llm.generate(prompts, sp)]
 
 
 class HF:
@@ -87,7 +90,7 @@ class HF:
                 self.bs //= 2
                 continue
             g = g[:, enc["input_ids"].shape[1]:]
-            res = [(self.tok.decode(x, skip_special_tokens=True), int((x != self.tok.pad_token_id).sum())) for x in g]
+            res = [(self.tok.decode(x, skip_special_tokens=True), int((x != self.tok.pad_token_id).sum()), 0.0) for x in g]
             k = len(res) // len(idx)
             for j, i in enumerate(idx):
                 out[i] = res[j * k:(j + 1) * k]
@@ -153,7 +156,7 @@ def worker(a, rows, k, t_start):
             break
         t = time.time()
         for r, outs in zip(rows, eng(ps, n, 0.0 if done == 0 else a.temperature, a.top_p, seed=1000 * rnd + k)):
-            gens[r["id"]] += [{"id": r["id"], "sample": done + j, "n_tokens": min(c, MAX_NEW_TOKENS), "text": x} for j, (x, c) in enumerate(outs)]
+            gens[r["id"]] += [{"id": r["id"], "sample": done + j, "n_tokens": min(c, MAX_NEW_TOKENS), "text": x, "logprob": round(p, 4)} for j, (x, c, p) in enumerate(outs)]
         done, rnd, last = done + n, rnd + 1, max(last, (time.time() - t) / n)
         write_atomic(f"{a.output_dir}/part{k}.jsonl", lambda f: f.writelines(json.dumps(g, ensure_ascii=False) + "\n" for r in rows for g in gens[r["id"]]))
         print(f"[{k}] {done} sample(s) per puzzle, {time.time() - t_start:.0f}s since start", flush=True)

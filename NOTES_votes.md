@@ -135,3 +135,10 @@ Not scored yet: `experiments/last_test.py`. One T4 would need about twice as lon
 - Next: `last_run.py` with parts C, D, H and I (27,994 kit-type rows, 10,506 new solutions without version 24's), then once more with J and K if they are ready in time.
 - Version 25: last_run.py with parts C, D, H and I on top of version 24's solutions, queued 27 Dec 12:25 IST.
 - Training 2 planned (`experiments/last_run_2.py`): parts J and K, and 5,000 instead of 2,000 kit puzzles for blood, calendar, coding, scheduling and seating (43,000 kit-type rows in all, none of them a test puzzle), school maths capped at 2,000, no dry run inside the run. Reason: in version 23 a third of the kit puzzles cut the harder split from 0.752 to 0.566. About 6.5 GPU hours.
+
+## V23 errors, clearer solutions, sure-weighted votes (27 Dec)
+- V23, 4 votes: 0.5919 (seen .706, harder .752, unseen .433). If every puzzle with at least one right try were won: 0.728.
+- Reading the wrong answers: arithmetic and look-ahead steps skipped in one jump, as in the kit solutions. `clearer.py` writes these steps out (training data only): 13,854 of 43,000 kit rows, 0 answers changed, longest kept below ~850 estimated tokens.
+- Vote rules tried on V23's 4 answers: plain .5919, greedy x1.5 .5919, greedy x2.1 .5836, shortest +0.3 .5968, longest +0.3 .5899, cut-off answers x0.3 .5919. All within noise, so none is adopted.
+- `solve.py` now logs each answer's mean token log-probability; `last_test.py` compares plain and sure-weighted votes on it. solve.py itself still counts plain votes.
+- Version 25 (Training 1) was cancelled in the queue, 0 GPU hours; Training 2 replaces it.

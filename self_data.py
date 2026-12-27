@@ -18,7 +18,7 @@ def normalize_answer(ans, kind):
 
 def keep(r, outs, per):
     """Correct, finished, not rambling; the shortest distinct ones first."""
-    good = {t.strip(): n for t, n in outs if n < solve.MAX_NEW_TOKENS and len(solve.ANSWER_RE.findall(t)) == 1
+    good = {t.strip(): n for t, n, *_ in outs if n < solve.MAX_NEW_TOKENS and len(solve.ANSWER_RE.findall(t)) == 1
             and normalize_answer(extract_answer(t), r["answer_type"]) == normalize_answer(r["answer"], r["answer_type"])}
     return sorted(good, key=good.get)[:per], len(good)
 
@@ -56,7 +56,7 @@ if __name__ == "__main__":
         for r, o in zip(rows, outs):
             ts, g = keep(r, o, a.per)
             tot[r["family"]] += len(o); hit[r["family"]] += g
-            said = Counter(normalize_answer(extract_answer(t), r["answer_type"]) for t, _ in o if solve.ANSWER_RE.search(t))
+            said = Counter(normalize_answer(extract_answer(t), r["answer_type"]) for t, *_ in o if solve.ANSWER_RE.search(t))
             right = normalize_answer(r["answer"], r["answer_type"])       # how often the model reached this answer, to judge the answer key itself
             agree = {"agree": said[right], "asked": len(o), "top": bool(said) and said[right] == max(said.values())}
             for j, t in enumerate(ts):

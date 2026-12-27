@@ -4,7 +4,7 @@ Inputs: the puzzle-model dataset and the outputs of the runs whose models are co
 Set MODELS = [("name", "part of the path of its weights", votes, "all" or "fresh"), ...] and TIPS = [text, ...] in the cell before this line:
 import glob; exec(open(glob.glob("/kaggle/input/**/experiments/last_test.py", recursive=True)[0]).read())
 The last model trained on blood relations, coding, cube rotation and the like, so its "unseen" number on the 1,186 is not a score on new types; "fresh" is."""
-import glob, json, os, random, runpy, shutil, subprocess, sys, time
+import glob, json, math, os, random, runpy, shutil, subprocess, sys, time
 from collections import Counter
 T0 = time.time()
 os.chdir("/kaggle/working")
@@ -34,12 +34,12 @@ def test(name, weights, votes, which, script="solve.py"):
     g = {}
     for r in load(O + "/generations.jsonl"): g.setdefault(r["id"], []).append(r)
     done = max(map(len, g.values()))
-    for k in [k for k in (1, 4, 8, 16, 24) if k <= done]:
-        p = {i: vote([extract_answer(x["text"]) for x in v[:k]]) for i, v in g.items()}
+    for k, c in [(k, c) for k in (1, 4, 8, 16, 24) if k <= done for c in ((0,) if k == 1 else (0, 5, 15))]:      # c: weight of an answer = exp(c x mean log-probability of its tokens)
+        p = {i: vote([extract_answer(x["text"]) for x in v[:k]], [math.exp(c * x.get("logprob", 0)) for x in v[:k]]) for i, v in g.items()}
         for part, Q in (("bench", BENCH), ("fresh", NEW), ("exam", EXAM)):
             if Q[0]["id"] not in g: continue
             s, a, f = score(p, Q)
-            print("RESULT", name, "| votes", k, "|", part, round(s, 4), {x: round(y, 4) for x, y in a.items()}, {x: {c: round(d[0] / d[1], 3) for c, d in y.items()} for x, y in f.items()} if k == done else "", "blank", sum(not p[r["id"]] for r in Q), flush=True)
+            print("RESULT", name, "| votes", k, "sure", c, "|", part, round(s, 4), {x: round(y, 4) for x, y in a.items()}, {x: {c: round(d[0] / d[1], 3) for c, d in y.items()} for x, y in f.items()} if k == done and not c else "", "blank", sum(not p[r["id"]] for r in Q), flush=True)
 
 
 for name, path, votes, which in MODELS:
