@@ -38,6 +38,7 @@ stop = {norm(r["question"]) for r in load(B + "/bench.jsonl")} | {norm(r["questi
 os.makedirs(WORK + "/teacher", exist_ok=True)
 OLD = [p for p in glob.glob("/kaggle/input/**/teacher/*.jsonl", recursive=True) if "/code/" not in p]
 for p in OLD: shutil.copy(p, WORK + "/teacher")
+assert globals().get("SOLVE", True) or any(os.path.basename(p).startswith("varied") for p in OLD), "attach the output of version 23 or 24"
 JOBS, DONE = [], {json.loads(l)["id"] for p in OLD if p.endswith("_in.jsonl") and p.replace("_in.jsonl", ".jsonl") in OLD for l in open(p)}
 if not any(os.path.basename(p).startswith("varied") for p in OLD):
     V = load("ext/varied.jsonl"); print("varied", len(V), dict(Counter(r["family"] for r in V)), flush=True)
