@@ -164,3 +164,7 @@ Runs on Pravinthaa's Kaggle account (own notebook, Version 1, GPU T4 x2) with `e
 Training A at 18:35 IST: 7,847 s in, loss about 0.11, 14% of the epoch, no errors; expected total about 8.8 h.
 
 Training A, hard-pool step: version 24's model missed 6,354 of 14,406 fresh kit-type puzzles at least once in two tries (60 minutes); most were coding, scheduling, seating and calendar. Training data: 76,651 rows, 31.7 million tokens, 113 rows left out as too long.
+
+## New set with written-out steps, 27 December (for Training C)
+
+`ext/steps.jsonl`, 5,510 puzzles of 19 kinds, already solved step by step, so it costs no GPU hours for solving. 4,810 from SLM-Synthetic-Reasoning (CC0-1.0), 700 house puzzles from the logic grid pool (CC-BY-4.0). `make_part_l.py` worked out every answer again from the question alone; no real difference found (questions that it can't read are left out). House puzzles whose solution guesses ("ruled out") are left out. Looked at and not used: sudoku/sokoban traces (too long or no single short answer), a second Reasoning Gym pool (same types), an Indian finance question set (answers written by a model, no short key).

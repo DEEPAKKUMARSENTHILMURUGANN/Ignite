@@ -25,15 +25,15 @@ def wrong(pool, generations):
 
 if __name__ == "__main__":
     ap = argparse.ArgumentParser()
-    ap.add_argument("--kit", required=True); ap.add_argument("--skip", nargs="+", required=True); ap.add_argument("--out", required=True)
+    ap.add_argument("--kit", required=True); ap.add_argument("--skip", nargs="+", required=True); ap.add_argument("--out", required=True); ap.add_argument("--seed", type=int, default=11)
     a = ap.parse_args()
     stop = {norm(json.loads(l)["question"]) for p in a.skip for l in open(p)}
-    kit, out, rng = load(f"{a.kit}/data/train.jsonl"), [], random.Random(11)
+    kit, out, rng = load(f"{a.kit}/data/train.jsonl"), [], random.Random(a.seed)
     for fams, k, n4, n5 in ((WEAK, 800, 800, 800), (REST, 300, 300, 300)):
         for f in fams:
             left = [r for r in kit if r["family"] == f and norm(r["question"]) not in stop]
             out += rng.sample(left, min(k, len(left)))
-        out += gen(fams, 4, n4, 2000) + gen(fams, 5, n5, 2000)
+        out += gen(fams, 4, n4, 1989 + a.seed) + gen(fams, 5, n5, 1989 + a.seed)
     seen, rows = set(stop), []
     for r in out:
         if norm(r["question"]) not in seen: seen.add(norm(r["question"])); rows.append(r)

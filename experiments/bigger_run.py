@@ -60,7 +60,7 @@ for n, x, k, per in JOBS:
 shutil.rmtree("/tmp/t4", ignore_errors=True)
 try:
     seen, T = set(), []
-    for p in sorted(glob.glob(WORK + "/teacher/*.jsonl")):
+    for p in sorted(glob.glob(WORK + "/teacher/*.jsonl")) + ([C + "/ext/steps.jsonl"] if globals().get("STEPS") else []):
         if p.endswith("_in.jsonl"): continue
         for r in load(p):
             k = (norm(r["question"]), r["solution"])
@@ -73,7 +73,7 @@ try:
         try:
             H = WORK + "/hard"; os.makedirs(H, exist_ok=True); t = time.time()
             open(H + "/skip.jsonl", "w").writelines(json.dumps({"question": q}) + "\n" for q in stop)
-            py("hard_pool.py", "--kit", KIT, "--skip", D + "/train.jsonl", H + "/skip.jsonl", "--out", H + "/pool.jsonl")
+            py("hard_pool.py", "--kit", KIT, "--skip", D + "/train.jsonl", H + "/skip.jsonl", "--out", H + "/pool.jsonl", "--seed", str(globals().get("POOL_SEED", 11)))
             pool = load(H + "/pool.jsonl"); open(H + "/in.jsonl", "w").writelines(json.dumps({"id": r["id"], "question": r["question"]}) + "\n" for r in pool)
             subprocess.run([GEN, "solve.py", "--input", H + "/in.jsonl", "--output-dir", H + "/out", "--weights-dir", V[-1], "--samples", "2", "--per-round", "1", "--time-limit", "80", "--engine", "vllm"], check=True, timeout=7200)
             from hard_pool import wrong
