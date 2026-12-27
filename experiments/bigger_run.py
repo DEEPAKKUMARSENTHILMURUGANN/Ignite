@@ -4,7 +4,7 @@ Cell: import glob; FINAL = False; exec(open(glob.glob("/kaggle/input/**/experime
 import glob, json, os, runpy, shutil, subprocess, sys, time
 os.environ["PYTORCH_ALLOC_CONF"] = "expandable_segments:True"
 os.chdir("/kaggle/working")
-runpy.run_path([f for f in glob.glob("/kaggle/input/**/make_notebook.py", recursive=True) if os.path.exists(os.path.dirname(f) + "/ext/varied.jsonl")][0])
+runpy.run_path([f for f in sorted(glob.glob("/kaggle/input/**/make_notebook.py", recursive=True), key=lambda f: "/code/" in f) if os.path.exists(os.path.dirname(f) + "/ext/varied.jsonl")][0])
 cells = [c["source"] for c in json.load(open("run_on_kaggle.ipynb"))["cells"] if c["cell_type"] == "code"]
 cells[0] = "MODE = 'bigger'"
 [exec(c, globals()) for c in cells[:-1]]
@@ -23,13 +23,13 @@ assert param_count(M) <= 2_000_000_000, "too big"
 T0 = time.time()
 import random, traceback
 from collections import Counter
-K0 = os.path.dirname([f for f in glob.glob("/kaggle/input/**/ext/varied.jsonl", recursive=True)][0])[:-4]
+K0 = os.path.dirname(sorted(glob.glob("/kaggle/input/**/ext/varied.jsonl", recursive=True), key=lambda f: "/code/" in f)[0])[:-4]
 C = "/tmp/puzzle_code"; shutil.copytree(K0, C, dirs_exist_ok=True); os.chdir(C); sys.path.insert(0, C); KIT = C + "/kit"
 D, B = WORK + "/data", WORK + "/bench_data"
 py = lambda *a: subprocess.run([sys.executable, *a], check=True)
 py("build_data.py", "--kit", KIT, "--out", B)
 h = ["--holdout", "", "--rg-holdout", ""] if FINAL else []
-py("build_data.py", "--kit", KIT, "--out", D, "--kit-per-family", "2000", "--harder-per-family", "1000", *h)
+py("build_data.py", "--kit", KIT, "--out", D, "--kit-per-family", "2000", "--harder-per-family", "1000", "--hardest-per-family", str(globals().get("HARDEST", 0)) if FINAL else "0", *h)
 load = lambda p: [json.loads(l) for l in open(p)]
 norm = lambda q: " ".join(q.split())
 HELD = set() if FINAL else {"blood", "coding", "sl_cipher", "sl_zebra"} | {"rg_" + x for x in ("syllogism", "zebra_puzzles", "color_cube_rotation", "leg_counting", "family_relationships", "caesar_cipher")}
@@ -43,7 +43,7 @@ if not any(os.path.basename(p).startswith("varied") for p in OLD):
     JOBS += [("varied%d" % i, V[i:i + 1600], "3", "1") for i in range(0, len(V), 1600)]
 WEAK = {"rg_" + x for x in ("binary_alternation", "caesar_cipher", "dice", "self_reference", "spell_backward", "string_manipulation", "string_splitting", "rotten_oranges")}
 R = [r for f in ("rg/pool", "rg/more") for r in load(f + ".jsonl") if r["family"] not in WEAK and r["id"] not in DONE]; random.Random(3).shuffle(R); print("already tried", len(DONE), "left", len(R), flush=True)
-if len(R) > 500: JOBS += [("rest%d_%d" % (len(OLD), i), R[i:i + 1500], "2", "2") for i in range(0, len(R), 1500)]
+if len(R) > 500 and globals().get("SOLVE", True): JOBS += [("rest%d_%d" % (len(OLD), i), R[i:i + 1500], "2", "2") for i in range(0, len(R), 1500)]
 if JOBS: snapshot_download("Qwen/Qwen3-4B", local_dir="/tmp/t4", allow_patterns=["*.json", "*.safetensors", "*.txt"])
 for n, x, k, per in JOBS:
     left, I, X = 4.3 * 3600 - (time.time() - T0), f"{WORK}/teacher/{n}_in.jsonl", f"{WORK}/teacher/{n}.jsonl"
@@ -64,6 +64,8 @@ try:
             seen.add(k); T.append(r)
     G = load(D + "/train.jsonl"); n = len(G) + len(T)
     G, T = [[r for r in x if norm(r["question"]) not in stop] for x in (G, T)]
+    if globals().get("GSM_CAP"):          # school maths stays a small part of the mix
+        x = [r for r in T if r["family"] == "gsm"]; random.Random(4).shuffle(x); T = [r for r in T if r["family"] != "gsm"] + x[:GSM_CAP]
     assert not {r["family"] for r in G + T} & HELD
     print("gold", len(G), "teacher", len(T), "dropped as test puzzles", n - len(G) - len(T), dict(Counter(r["family"] for r in T)), flush=True)
     assert len(T) > 2000, "too few teacher solutions"

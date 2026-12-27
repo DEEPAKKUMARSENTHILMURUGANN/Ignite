@@ -119,3 +119,5 @@ rows and 12,254 teacher solutions, 8,842 s. Same 1,186 test puzzles as before, t
 
 Unseen types, 4 votes: syllogism .867, zebra .633, cube rotation .350, leg counting .350, blood .242, coding .158 (the last two are trained on in the final model).
 Weak trained types: seating .533 (harder .650), scheduling .550 (.650), calendar .583 (.661). The plain recipe wins, so version 24 (same recipe, all types) is worth finishing.
+- Next: `experiments/last_run.py`, the version 23 recipe on every type plus the team members' solved parts (C, D, H, I, J), at most 3,000 of the ready maths solutions, and 1,000 difficulty-5
+  puzzles each of blood relations, directions, scheduling and seating. Nothing is solved again. About 5 hours if all parts come (0.29 s per training row in version 23).

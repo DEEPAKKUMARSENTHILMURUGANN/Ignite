@@ -41,6 +41,7 @@ if __name__ == "__main__":
     ap.add_argument("--rg-holdout", default="syllogism,zebra_puzzles,color_cube_rotation,leg_counting", help="Reasoning Gym types kept for testing")
     ap.add_argument("--kit-per-family", type=int, default=1000); ap.add_argument("--harder-per-family", type=int, default=600)
     ap.add_argument("--bench-per-family", type=int, default=60); ap.add_argument("--seed", type=int, default=0)
+    ap.add_argument("--hardest-per-family", type=int, default=0, help="also this many difficulty-5 puzzles of blood, direction, scheduling and seating; for the final model only, the benchmark's harder split is difficulty 5")
     a = ap.parse_args()
     held = [f for f in a.holdout.split(",") if f]
     fams = sorted(core.REG)
@@ -52,6 +53,7 @@ if __name__ == "__main__":
     for f in use:
         train += rng.sample([r for r in kit if r["family"] == f], a.kit_per_family)
     train += gen(use, 4, a.harder_per_family, a.seed)
+    if a.hardest_per_family: train += gen([f for f in ("blood", "direction", "scheduling", "seating") if f in use], 5, a.hardest_per_family, 500 + a.seed)
     dev, bench = load(f"{a.kit}/data/dev.jsonl"), []
     for f in use: bench += [{**r, "split": "seen"} for r in [r for r in dev if r["family"] == f][:a.bench_per_family]]
     bench += [{**r, "split": "harder"} for r in gen(use, 5, a.bench_per_family, 1000 + a.seed)]
