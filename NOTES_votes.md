@@ -202,3 +202,8 @@ The self-check is used in the entry only if the final test shows a gain. Checks 
 - `experiments/bigger_run.py` now watches the training: every step leaves a sign of life; after 4 minutes without one, everything is killed and training goes on from the last checkpoint (every 200 steps). Free memory is printed every 200 steps, the token lists take much less memory, and training can end by itself at a set time (`STOP_MINUTES`). Tried on a tiny model on two processes: stopped by force at step 7, restarted from checkpoint 6, finished; the time limit ended both processes at step 20.
 - Training B (first member's account) finished after 20,055 s.
 - `experiments/last_run_5.py` (called A2) replaces Training A: Training C's recipe from version 24's model, at most 285 minutes.
+
+## Why Trainings A and B broke, 28 December
+- Training B: the log ends with exit code -9 (killed by the system) at step 2,239 of 4,698, after steps had become slower (4 to 26 s): the computer's memory was full. "Successfully ran" on Kaggle only means that the notebook ended. Training A shows the same slowdown before it froze at step 2,570, so the same cause is very likely; not proven. What fills the memory is not known yet; free memory is now printed every 200 steps.
+- `train_sft.py --min-free 4`: with less than 4 GB left, all processes save a checkpoint at the same step and stop, and `guarded` in bigger_run.py starts them again with empty memory.
+- `experiments/resume_run.py`: goes on with a broken run from its last checkpoint. Tried on a tiny model: broken at step 12 of 20 and resumed, the result was identical to a run without a break (largest difference 0.0). Used for Training B from step 2,200.

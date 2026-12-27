@@ -35,7 +35,7 @@ load = lambda p: [json.loads(l) for l in open(p)]
 norm = lambda q: " ".join(q.split())
 
 
-def guarded(*a, quiet=240, first=900, tries=6):
+def guarded(*a, quiet=240, first=900, tries=15):
     """Runs the training and starts it again from its last checkpoint when it stops or when no step ends for `quiet` seconds (a run once froze at 40% and used up three GPU hours)."""
     beat = R + "/beat"
     for i in range(tries):
