@@ -234,6 +234,10 @@ if __name__ == "__main__":
         if rng.random() < .4: q, ans, kind, end = f"In which house is the person with {H[j[0]].lower()} {x}? Answer with just the house number.", str(i + 1), "integer", f"{H[j[0]]} {x} is in house {i + 1}."
         else: q, ans, kind, end = f"What is the {H[j[1]].lower()} of the person with {H[j[0]].lower()} {x}? Answer with just that value, written as in the lists above.", y, "name", f"{H[j[0]]} {x} is in house {i + 1}, and so is {H[j[1]].lower()} {y}."
         s = "\n".join(x[0].upper() + x[1:] for x in t); add("house_grid", kind, r["puzzle"].strip() + "\n\n" + q, ans, f"I place one value at a time.\n{s}\nEvery house is full. {end}\n\nANSWER: {ans}", len(rows)); c += 1
-    rng.shuffle(rows); make_more.save("ext/steps.jsonl", rows)
+    P, left = [], Counter()          # ext/probe.jsonl: 20 puzzles per kind that stay out of training, to see what a model can already do before and after
+    rng.shuffle(rows); n = Counter(r["family"] for r in rows)
+    for r in rows:
+        if left[r["family"]] < 20: left[r["family"]] += 1; P.append(r)
+    ids = {r["id"] for r in P}; rows = [r for r in rows if r["id"] not in ids]; make_more.save("ext/steps.jsonl", rows); make_more.save("ext/probe.jsonl", [{**{k: r[k] for k in ("family", "difficulty", "answer_type", "question", "answer")}, "id": "probe-" + r["id"][:-6], "solution": ""} for r in P])
     for k, v in S.items(): print(k, v)
     print(len(rows), dict(Counter(r["family"] for r in rows)), "longest solution", max(len(r["solution"]) for r in rows))

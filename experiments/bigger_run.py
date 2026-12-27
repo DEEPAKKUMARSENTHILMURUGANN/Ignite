@@ -34,7 +34,7 @@ load = lambda p: [json.loads(l) for l in open(p)]
 norm = lambda q: " ".join(q.split())
 FRESH = {r["family"] for r in load(C + "/ext/fresh.jsonl")}     # never trained on, so the last model also has a score on new types
 HELD = FRESH if FINAL else FRESH | {"blood", "coding", "sl_cipher", "sl_zebra"} | {"rg_" + x for x in ("syllogism", "zebra_puzzles", "color_cube_rotation", "leg_counting", "family_relationships", "caesar_cipher")}
-stop = {norm(r["question"]) for r in load(B + "/bench.jsonl")} | {norm(r["question"]) for r in load(C + "/ext/exam.jsonl")} | {norm(r["question"]) for r in load(C + "/rg/bench.jsonl")} | {norm(r["question"]) for r in load(C + "/ext/fresh.jsonl")}
+stop = {norm(r["question"]) for r in load(B + "/bench.jsonl")} | {norm(r["question"]) for r in load(C + "/ext/exam.jsonl")} | {norm(r["question"]) for r in load(C + "/rg/bench.jsonl")} | {norm(r["question"]) for r in load(C + "/ext/fresh.jsonl")} | {norm(r["question"]) for r in load(C + "/ext/probe.jsonl")}
 os.makedirs(WORK + "/teacher", exist_ok=True)
 OLD = [p for p in glob.glob("/kaggle/input/**/teacher/*.jsonl", recursive=True) if "/code/" not in p]
 for p in OLD: shutil.copy(p, WORK + "/teacher")
@@ -59,14 +59,21 @@ for n, x, k, per in JOBS:
     S = load(X); print("SOLVED", n, len({r["id"].split("-self")[0] for r in S}), "of", len(x), "solutions", len(S), "agreed", sum(r["top"] and r["agree"] > 1 for r in S), "at", round(time.time() - T0), flush=True)
 shutil.rmtree("/tmp/t4", ignore_errors=True)
 try:
-    seen, T = set(), []
+    seen, T, cut = set(), [], []
+    from sums import wrong_sum
+    from solve import extract_answer as last_answer
+    from self_data import normalize_answer as plain
+    right = lambda r: plain(last_answer(r["solution"]), r["answer_type"]) == plain(r["answer"], r["answer_type"]) != ""
     for p in sorted(glob.glob(WORK + "/teacher/*.jsonl")) + ([C + "/ext/steps.jsonl"] if globals().get("STEPS") else []):
         if p.endswith("_in.jsonl"): continue
         for r in load(p):
             k = (norm(r["question"]), r["solution"])
             if r["family"] in HELD or k in seen: continue
             if (r["family"] in ("aptitude", "gsm", "sl_zebra", "sl_brackets") or r["family"].startswith("rv_")) and not (r["top"] and r["agree"] > 1): continue
-            seen.add(k); T.append(r)
+            seen.add(k)
+            if globals().get("STEPS") and (wrong_sum(r["solution"]) or not right(r)): cut.append(r["family"]); continue          # right answer, but a wrong sum on the way
+            T.append(r)
+    if cut: print("left out for a wrong sum or an unreadable answer", len(cut), dict(Counter(cut)), flush=True)
     G = load(D + "/train.jsonl"); n = len(G) + len(T)
     V = sorted(glob.glob("/kaggle/input/**/submission_bigger/weights", recursive=True))
     if globals().get("HARD_POOL") and V:          # the earlier model answers fresh puzzles twice; those it misses join the training data

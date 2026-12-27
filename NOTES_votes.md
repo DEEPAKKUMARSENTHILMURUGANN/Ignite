@@ -168,3 +168,12 @@ Training A, hard-pool step: version 24's model missed 6,354 of 14,406 fresh kit-
 ## New set with written-out steps, 27 December (for Training C)
 
 `ext/steps.jsonl`, 5,510 puzzles of 19 kinds, already solved step by step, so it costs no GPU hours for solving. 4,810 from SLM-Synthetic-Reasoning (CC0-1.0), 700 house puzzles from the logic grid pool (CC-BY-4.0). `make_part_l.py` worked out every answer again from the question alone; no real difference found (questions that it can't read are left out). House puzzles whose solution guesses ("ruled out") are left out. Looked at and not used: sudoku/sokoban traces (too long or no single short answer), a second Reasoning Gym pool (same types), an Indian finance question set (answers written by a model, no short key).
+
+### Check of all data for Training C, 27 December (no GPU used)
+
+Put together as in the real run (with a stand-in for the hard-pool answers): 52,698 kit-type rows and about 19,000 solutions of 190 types (V24's own solutions come on top).
+- Every final answer equals the known answer; one solution was unreadable and is left out. No question has two different answers. No test puzzle in the training data, also not with other spacing or capitals.
+- `sums.py` reads every plain calculation in the solutions: 0 wrong ones in 52,698 kit-type rows, about 20 in the teacher solutions (right answer, wrong sum on the way); those are now left out.
+- `check_data.py` on 9,741 newly generated hard puzzles: 0 wrong. The organisers' own puzzles use some wordings that this check can't read; their published answers are kept.
+- 26 of the types had fewer than 20 solutions.
+- `ext/probe.jsonl` (20 puzzles of each of the 19 new kinds) stays out of training; `last_test.py` scores models A and B on it before Training C.

@@ -1,7 +1,7 @@
 """The last test: every model answers the same 1,986 puzzles: the 1,186 test puzzles, 320 of 8 types no model trained on (ext/fresh.jsonl), and 480 exam puzzles.
 That is about the size of the hidden test, so the first model's run with 24 votes is also the time check (rule: 120 minutes).
 Inputs: the puzzle-model dataset and the outputs of the runs whose models are compared (any folder submission_*/weights).
-Set MODELS = [("name", "part of the path of its weights, or two parts joined by + for their average", votes, "all" or "fresh"), ...] and TIPS = [text, ...] in the cell before this line:
+Set MODELS = [("name", "part of the path of its weights, or two parts joined by + for their average", votes, "all", "fresh" or "probe"), ...] and TIPS = [text, ...] in the cell before this line:
 import glob; exec(open(glob.glob("/kaggle/input/**/experiments/last_test.py", recursive=True)[0]).read())
 The last model trained on blood relations, coding, cube rotation and the like, so its "unseen" number on the 1,186 is not a score on new types; "fresh" is."""
 import glob, json, math, os, random, runpy, shutil, subprocess, sys, time
@@ -21,7 +21,8 @@ os.makedirs(WORK, exist_ok=True)
 subprocess.run([sys.executable, "build_data.py", "--kit", C + "/kit", "--out", WORK + "/bench_data"], check=True)
 BENCH, NEW, X = load(WORK + "/bench_data/bench.jsonl"), load("ext/fresh.jsonl"), load("ext/exam.jsonl")
 EXAM = [r for f in ("blood", "coding", "seating", "series") for r in random.Random(0).sample([r for r in X if r["family"] == "rb_" + f], 120)]     # the same 480 as in version 14
-SETS = {"all": BENCH + NEW + EXAM, "fresh": NEW}
+PROBE = load("ext/probe.jsonl")          # 20 puzzles of each kind in ext/steps.jsonl, never trained on
+SETS = {"all": BENCH + NEW + EXAM, "fresh": NEW, "probe": PROBE}
 for n, x in SETS.items(): open(f"{WORK}/{n}.jsonl", "w").writelines(json.dumps({k: r[k] for k in ("id", "question")}, ensure_ascii=False) + "\n" for r in x)
 print("puzzles", len(BENCH), len(NEW), len(EXAM), flush=True)
 
@@ -36,7 +37,7 @@ def test(name, weights, votes, which, script="solve.py"):
     done = max(map(len, g.values()))
     for k, c in [(k, c) for k in (1, 4, 8, 16, 24) if k <= done for c in ((0,) if k == 1 else (0, 5, 15))]:      # c: weight of an answer = exp(c x mean log-probability of its tokens)
         p = {i: vote([extract_answer(x["text"]) for x in v[:k]], [math.exp(c * x.get("logprob", 0)) for x in v[:k]]) for i, v in g.items()}
-        for part, Q in (("bench", BENCH), ("fresh", NEW), ("exam", EXAM)):
+        for part, Q in (("bench", BENCH), ("fresh", NEW), ("exam", EXAM), ("probe", PROBE)):
             if Q[0]["id"] not in g: continue
             s, a, f = score(p, Q)
             print("RESULT", name, "| votes", k, "sure", c, "|", part, round(s, 4), {x: round(y, 4) for x, y in a.items()}, {x: {c: round(d[0] / d[1], 3) for c, d in y.items()} for x, y in f.items()} if k == done and not c else "", "blank", sum(not p[r["id"]] for r in Q), flush=True)
