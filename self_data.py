@@ -6,8 +6,14 @@ Training on the model's own correct reasoning is meant to teach the new skill wh
 possible (the kit's baseline loses accuracy on unseen types). Labels are used here, for TRAINING puzzles only."""
 import argparse, json, os, random, subprocess, sys
 from collections import Counter
-from evaluate import extract_answer, normalize_answer
+from evaluate import extract_answer, normalize_answer as normalize
 import solve
+
+
+def normalize_answer(ans, kind):
+    """The kit's function stops with an error on numbers of more than 28 digits; one such model answer must not lose a whole batch."""
+    try: return normalize(ans, kind)
+    except (ArithmeticError, ValueError): return ""
 
 
 def keep(r, outs, per):
