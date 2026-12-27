@@ -156,3 +156,9 @@ Not scored yet: `experiments/last_test.py`. One T4 would need about twice as lon
 ## Training B queued (27 Dec, 14:50 IST)
 
 Runs on Pravinthaa's Kaggle account (own notebook, Version 1, GPU T4 x2) with `experiments/last_run_3.py`. Inputs: puzzle-model v9 and puzzle-model-comparison-run v7, shared view-only. Its GPU hours count in the report. Its model may be submitted only if the organisers say yes.
+
+## Organisers' answer, 27 December 2026, 16:26 IST (h4rsh, Discord)
+
+"Submission should be on unstop. Also, the dry run is dropped. And keep the GitHub repo private until the deadline. Past the deadline, make it public so that we can access it." Not answered yet: submitting a model trained on a team member's account, deadline, video length.
+
+Training A at 18:35 IST: 7,847 s in, loss about 0.11, 14% of the epoch, no errors; expected total about 8.8 h.
