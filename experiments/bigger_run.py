@@ -65,6 +65,9 @@ try:
             if (r["family"] in ("aptitude", "gsm", "sl_zebra", "sl_brackets") or r["family"].startswith("rv_")) and not (r["top"] and r["agree"] > 1): continue
             seen.add(k); T.append(r)
     G = load(D + "/train.jsonl"); n = len(G) + len(T)
+    if globals().get("CLEARER"):          # the same puzzles and answers, with the small steps of the kit's solutions written out
+        from clearer import clearer
+        x = [clearer(r) for r in G]; G = [{**r, "solution": s} for r, (s, k) in zip(G, x)]; print("solutions with more steps", sum(k > 0 for s, k in x), "of", len(G), flush=True)
     G, T = [[r for r in x if norm(r["question"]) not in stop] for x in (G, T)]
     if globals().get("GSM_CAP"):          # school maths stays a small part of the mix
         x = [r for r in T if r["family"] == "gsm"]; random.Random(4).shuffle(x); T = [r for r in T if r["family"] != "gsm"] + x[:GSM_CAP]
