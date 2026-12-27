@@ -42,6 +42,7 @@ if __name__ == "__main__":
     ap.add_argument("--kit-per-family", type=int, default=1000); ap.add_argument("--harder-per-family", type=int, default=600)
     ap.add_argument("--bench-per-family", type=int, default=60); ap.add_argument("--seed", type=int, default=0)
     ap.add_argument("--hardest-per-family", type=int, default=0, help="also this many difficulty-5 puzzles of blood, direction, scheduling and seating; for the final model only, the benchmark's harder split is difficulty 5")
+    ap.add_argument("--weak-kit", type=int, default=0, help="kit puzzles per type for the weak types blood, calendar, coding, scheduling and seating, instead of --kit-per-family")
     a = ap.parse_args()
     held = [f for f in a.holdout.split(",") if f]
     fams = sorted(core.REG)
@@ -51,7 +52,7 @@ if __name__ == "__main__":
     os.makedirs(a.out, exist_ok=True)
     kit, train = load(f"{a.kit}/data/train.jsonl"), []
     for f in use:
-        train += rng.sample([r for r in kit if r["family"] == f], a.kit_per_family)
+        train += rng.sample([r for r in kit if r["family"] == f], max(a.kit_per_family, a.weak_kit if f in ("blood", "calendar", "coding", "scheduling", "seating") else 0))
     train += gen(use, 4, a.harder_per_family, a.seed)
     if a.hardest_per_family: train += gen([f for f in ("blood", "direction", "scheduling", "seating") if f in use], 5, a.hardest_per_family, 500 + a.seed)
     dev, bench = load(f"{a.kit}/data/dev.jsonl"), []

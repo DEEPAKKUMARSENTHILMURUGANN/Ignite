@@ -29,7 +29,7 @@ D, B = WORK + "/data", WORK + "/bench_data"
 py = lambda *a: subprocess.run([sys.executable, *a], check=True)
 py("build_data.py", "--kit", KIT, "--out", B)
 h = ["--holdout", "", "--rg-holdout", ""] if FINAL else []
-py("build_data.py", "--kit", KIT, "--out", D, "--kit-per-family", "2000", "--harder-per-family", "1000", "--hardest-per-family", str(globals().get("HARDEST", 0)) if FINAL else "0", *h)
+py("build_data.py", "--kit", KIT, "--out", D, "--kit-per-family", "2000", "--harder-per-family", "1000", "--hardest-per-family", str(globals().get("HARDEST", 0)) if FINAL else "0", "--weak-kit", str(globals().get("WEAK_KIT", 0)), *h)
 load = lambda p: [json.loads(l) for l in open(p)]
 norm = lambda q: " ".join(q.split())
 FRESH = {r["family"] for r in load(C + "/ext/fresh.jsonl")}     # never trained on, so the last model also has a score on new types
@@ -80,7 +80,8 @@ try:
     N = param_count(W); assert N <= 2_000_000_000, N
     r = json.load(open(U + "/logs/run_summary.json")); r["merged_weight_sha256"], r["parameters"], r["recipe"] = weight_hashes(W), N, "Qwen3.5-2B text part, 2,000 kit + 1,000 harder per type + teacher solutions, merged at 1.0"
     json.dump(r, open(U + "/logs/run_summary.json", "w"), indent=1); print("SUMMARY", N, r["merged_weight_sha256"], flush=True)
-    if FINAL:
+    if FINAL and not globals().get("DRY_RUN", True): print("dry run skipped: last_test.py runs this model", flush=True)
+    elif FINAL:
         I = KIT + "/data/dev_unlabeled.jsonl"
         gen("solve.py", "--input", I, "--output-dir", U + "/dry_run", "--weights-dir", U + "/weights", "--time-limit", "47", "--engine", "vllm")
         py("validate.py", U + "/dry_run/predictions.csv", I, U + "/dry_run/generations.jsonl")

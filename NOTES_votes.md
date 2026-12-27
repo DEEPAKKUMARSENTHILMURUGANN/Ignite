@@ -134,3 +134,4 @@ Weak trained types: seating .533 (harder .650), scheduling .550 (.650), calendar
 Not scored yet: `experiments/last_test.py`. One T4 would need about twice as long, so solve.py's 95-minute limit may stop at about 12 votes for 2,000 puzzles there.
 - Next: `last_run.py` with parts C, D, H and I (27,994 kit-type rows, 10,506 new solutions without version 24's), then once more with J and K if they are ready in time.
 - Version 25: last_run.py with parts C, D, H and I on top of version 24's solutions, queued 27 Dec 12:25 IST.
+- Training 2 planned (`experiments/last_run_2.py`): parts J and K, and 5,000 instead of 2,000 kit puzzles for blood, calendar, coding, scheduling and seating (43,000 kit-type rows in all, none of them a test puzzle), school maths capped at 2,000, no dry run inside the run. Reason: in version 23 a third of the kit puzzles cut the harder split from 0.752 to 0.566. About 6.5 GPU hours.
