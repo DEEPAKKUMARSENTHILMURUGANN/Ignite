@@ -1,0 +1,63 @@
+"""The last test: every model answers the same 1,986 puzzles: the 1,186 test puzzles, 320 of 8 types no model trained on (ext/fresh.jsonl), and 480 exam puzzles.
+That is about the size of the hidden test, so the first model's run with 24 votes is also the time check (rule: 120 minutes).
+Inputs: the puzzle-model dataset and the outputs of the runs whose models are compared (any folder submission_*/weights).
+Set MODELS = [("name", "part of the path of its weights", votes, "all" or "fresh"), ...] and TIPS = [text, ...] in the cell before this line:
+import glob; exec(open(glob.glob("/kaggle/input/**/experiments/last_test.py", recursive=True)[0]).read())
+The last model trained on blood relations, coding, cube rotation and the like, so its "unseen" number on the 1,186 is not a score on new types; "fresh" is."""
+import glob, json, os, random, runpy, shutil, subprocess, sys, time
+from collections import Counter
+T0 = time.time()
+os.chdir("/kaggle/working")
+MK = [f for f in sorted(glob.glob("/kaggle/input/**/make_notebook.py", recursive=True), key=lambda f: "/code/" in f) if os.path.exists(os.path.dirname(f) + "/ext/fresh.jsonl")][0]
+runpy.run_path(MK)
+cells = [c["source"] for c in json.load(open("run_on_kaggle.ipynb"))["cells"] if c["cell_type"] == "code"]
+cells[0] = "MODE = 'bigger'"
+[exec(c, globals()) for c in cells[:-1]]
+C = "/tmp/puzzle_code"; shutil.copytree(os.path.dirname(MK), C, dirs_exist_ok=True); os.chdir(C); sys.path.insert(0, C)
+from solve import SYSTEM, vote, extract_answer, param_count
+from evaluate import score
+load = lambda p: [json.loads(l) for l in open(p)]
+os.makedirs(WORK, exist_ok=True)
+subprocess.run([sys.executable, "build_data.py", "--kit", C + "/kit", "--out", WORK + "/bench_data"], check=True)
+BENCH, NEW, X = load(WORK + "/bench_data/bench.jsonl"), load("ext/fresh.jsonl"), load("ext/exam.jsonl")
+EXAM = [r for f in ("blood", "coding", "seating", "series") for r in random.Random(0).sample([r for r in X if r["family"] == "rb_" + f], 120)]     # the same 480 as in version 14
+SETS = {"all": BENCH + NEW + EXAM, "fresh": NEW}
+for n, x in SETS.items(): open(f"{WORK}/{n}.jsonl", "w").writelines(json.dumps({k: r[k] for k in ("id", "question")}, ensure_ascii=False) + "\n" for r in x)
+print("puzzles", len(BENCH), len(NEW), len(EXAM), flush=True)
+
+
+def test(name, weights, votes, which, script="solve.py"):
+    O = f"{WORK}/test_{name}".replace(" ", "_"); t = time.time()
+    try: subprocess.run([GEN, script, "--input", f"{WORK}/{which}.jsonl", "--output-dir", O, "--weights-dir", weights, "--samples", str(votes), "--engine", "vllm"], check=True, timeout=7200)
+    except Exception as e: print("TEST FAILED", name, repr(e)[:300], flush=True); os.system("pkill -9 -f [s]olve.py; pkill -9 -f VLL[M]; sleep 8"); return
+    print("TIME", name, round((time.time() - t) / 60, 1), "minutes for", len(SETS[which]), "puzzles, at most", votes, "votes", flush=True)
+    g = {}
+    for r in load(O + "/generations.jsonl"): g.setdefault(r["id"], []).append(r)
+    done = max(map(len, g.values()))
+    for k in [k for k in (1, 4, 8, 16, 24) if k <= done]:
+        p = {i: vote([extract_answer(x["text"]) for x in v[:k]]) for i, v in g.items()}
+        for part, Q in (("bench", BENCH), ("fresh", NEW), ("exam", EXAM)):
+            if Q[0]["id"] not in g: continue
+            s, a, f = score(p, Q)
+            print("RESULT", name, "| votes", k, "|", part, round(s, 4), {x: round(y, 4) for x, y in a.items()}, {x: {c: round(d[0] / d[1], 3) for c, d in y.items()} for x, y in f.items()} if k == done else "", "blank", sum(not p[r["id"]] for r in Q), flush=True)
+
+
+for name, path, votes, which in MODELS:
+    if path == "untrained":
+        w = "/tmp/q35text"
+        S = snapshot_download("Qwen/Qwen3.5-2B", local_dir="/tmp/q35", allow_patterns=["*.json", "*.safetensors", "*.txt", "*.jinja"])
+        subprocess.run([GEN, "-c", "import torch\nfrom transformers import AutoModelForCausalLM as A, AutoTokenizer as T\nA.from_pretrained('/tmp/q35', dtype=torch.float16).save_pretrained('/tmp/q35text'); T.from_pretrained('/tmp/q35').save_pretrained('/tmp/q35text')"], check=True)
+    else:
+        w = sorted(p for p in glob.glob("/kaggle/input/**/weights", recursive=True) if path in p and os.path.isdir(p + "/base"))
+        print("MODEL", name, w, flush=True)
+        if len(w) != 1: print("TEST FAILED", name, "needs exactly one folder", flush=True); continue
+        w = w[0]
+    print("PARAMS", name, param_count(w if path == "untrained" else w + "/base"), flush=True)
+    test(name, w, votes, which)
+for i, tips in enumerate(globals().get("TIPS", [])):      # the same tips for every puzzle, tried on the first model
+    s = open("solve.py").read()
+    new = s.replace('SYSTEM = ("', 'SYSTEM = (' + json.dumps(tips + " ") + ' "', 1); assert new != s
+    open("solve_tips.py", "w").write(new)
+    w = [p for p in glob.glob("/kaggle/input/**/weights", recursive=True) if MODELS[0][1] in p and os.path.isdir(p + "/base")][0]
+    test(f"{MODELS[0][0]} tips{i}", w, 4, "all", "solve_tips.py")
+print("RUN FINISHED", round(time.time() - T0))
