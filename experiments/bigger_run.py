@@ -66,7 +66,8 @@ try:
             seen.add(k); T.append(r)
     G = load(D + "/train.jsonl"); n = len(G) + len(T)
     if globals().get("CLEARER"):          # the same puzzles and answers, with the small steps of the kit's solutions written out
-        from clearer import clearer
+        from clearer import clearer, plain_ending
+        T = [{**r, "solution": plain_ending(r)} for r in T]
         x = [clearer(r) for r in G]; G = [{**r, "solution": s} for r, (s, k) in zip(G, x)]; print("solutions with more steps", sum(k > 0 for s, k in x), "of", len(G), flush=True)
     G, T = [[r for r in x if norm(r["question"]) not in stop] for x in (G, T)]
     if globals().get("GSM_CAP"):          # school maths stays a small part of the mix
@@ -81,7 +82,7 @@ try:
     gen("merge.py", "--model", M, "--adapter", R + "/adapter", "--alpha", "1.0", "--out", W)
     shutil.rmtree(R + "/ckpt", ignore_errors=True); shutil.copytree(R + "/logs", U + "/logs", dirs_exist_ok=True)
     N = param_count(W); assert N <= 2_000_000_000, N
-    r = json.load(open(U + "/logs/run_summary.json")); r["merged_weight_sha256"], r["parameters"], r["recipe"] = weight_hashes(W), N, "Qwen3.5-2B text part, 2,000 kit + 1,000 harder per type + teacher solutions, merged at 1.0"
+    r = json.load(open(U + "/logs/run_summary.json")); r["merged_weight_sha256"], r["parameters"], r["recipe"] = weight_hashes(W), N, f"Qwen3.5-2B text part, {len(G)} kit-type + {len(T)} teacher solutions, merged at 1.0"
     json.dump(r, open(U + "/logs/run_summary.json", "w"), indent=1); print("SUMMARY", N, r["merged_weight_sha256"], flush=True)
     if FINAL and not globals().get("DRY_RUN", True): print("dry run skipped: last_test.py runs this model", flush=True)
     elif FINAL:

@@ -314,3 +314,14 @@ def clearer(r, limit=850):
     if approx_tokens(s) > limit: return r["solution"], 0
     assert s.split("\n")[-1] == r["solution"].split("\n")[-1], r["id"]
     return s, sum(a != b for a, b in zip(s.split("\n"), r["solution"].split("\n")))
+
+
+def plain_ending(row):
+    """A teacher solution whose last line is always the plain "ANSWER: <known answer>", without bold or headings.
+    Only the ending changes; a solution that doesn't end in an answer line stays as it is."""
+    s = row["solution"].rstrip()
+    m = list(re.finditer(r"(?i)ANSWER[*_`]*\s*[:\uff1a]\s*(.+)", s))
+    if not m: return s
+    m, start = m[-1], s.rfind("\n", 0, m[-1].start()) + 1
+    if not re.fullmatch(r"(?i)[^\w]*(final\s+)?", s[start:m.start()]) or s[m.end():].strip("*_` \n"): return s
+    return s[:start].rstrip() + f"\n\nANSWER: {row['answer']}"

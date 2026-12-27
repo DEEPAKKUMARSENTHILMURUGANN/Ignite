@@ -142,3 +142,5 @@ Not scored yet: `experiments/last_test.py`. One T4 would need about twice as lon
 - Vote rules tried on V23's 4 answers: plain .5919, greedy x1.5 .5919, greedy x2.1 .5836, shortest +0.3 .5968, longest +0.3 .5899, cut-off answers x0.3 .5919. All within noise, so none is adopted.
 - `solve.py` now logs each answer's mean token log-probability; `last_test.py` compares plain and sure-weighted votes on it. solve.py itself still counts plain votes.
 - Version 25 (Training 1) was cancelled in the queue, 0 GPU hours; Training 2 replaces it.
+- Part J came back on 27 Dec, 13:02 IST: 7,000 tried, 4,557 solved, 3,815 usable (same right answer at least twice), 0 wrong rows. C, D, H, I and J together: 11,983 usable.
+- `plain_ending` in clearer.py: every teacher solution now ends in the plain line "ANSWER: <known answer>" (half of them had bold or heading marks). 22,113 of 22,121 rows; no answer changed.
