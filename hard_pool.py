@@ -1,0 +1,41 @@
+"""Fresh puzzles of the eight kit types for finding what a trained model still gets wrong (used by experiments/bigger_run.py, HARD_POOL).
+
+python hard_pool.py --kit <starter kit folder> --skip data/train.jsonl bench.jsonl ... --out pool.jsonl
+Then the earlier model answers each puzzle twice (solve.py) and `wrong(pool, generations)` keeps those it missed at least once. They join the
+training data with their correct worked solution. No puzzle of --skip (training rows, benchmark, exam questions) is in the pool."""
+import argparse, json, random
+from build_data import gen, load, dump
+
+WEAK = ("blood", "calendar", "coding", "scheduling", "seating")
+REST = ("arith", "direction", "series")
+norm = lambda q: " ".join(q.split())
+
+
+def wrong(pool, generations):
+    """The pool rows that the model answered wrong at least once, and how many rows it answered at all."""
+    from evaluate import normalize_answer as N
+    from solve import extract_answer
+    ok = {}
+    P = {r["id"]: r for r in pool}
+    for g in generations:
+        r = P[g["id"]]
+        ok.setdefault(r["id"], []).append(N(extract_answer(g["text"]), r["answer_type"]) == N(r["answer"], r["answer_type"]))
+    return [r for r in pool if r["id"] in ok and not all(ok[r["id"]])], len(ok)
+
+
+if __name__ == "__main__":
+    ap = argparse.ArgumentParser()
+    ap.add_argument("--kit", required=True); ap.add_argument("--skip", nargs="+", required=True); ap.add_argument("--out", required=True)
+    a = ap.parse_args()
+    stop = {norm(json.loads(l)["question"]) for p in a.skip for l in open(p)}
+    kit, out, rng = load(f"{a.kit}/data/train.jsonl"), [], random.Random(11)
+    for fams, k, n4, n5 in ((WEAK, 800, 800, 800), (REST, 300, 300, 300)):
+        for f in fams:
+            left = [r for r in kit if r["family"] == f and norm(r["question"]) not in stop]
+            out += rng.sample(left, min(k, len(left)))
+        out += gen(fams, 4, n4, 2000) + gen(fams, 5, n5, 2000)
+    seen, rows = set(stop), []
+    for r in out:
+        if norm(r["question"]) not in seen: seen.add(norm(r["question"])); rows.append(r)
+    assert len({r["id"] for r in rows}) == len(rows)
+    rng.shuffle(rows); dump(a.out, rows); print("pool", len(rows))

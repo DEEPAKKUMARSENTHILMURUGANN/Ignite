@@ -65,6 +65,19 @@ try:
             if (r["family"] in ("aptitude", "gsm", "sl_zebra", "sl_brackets") or r["family"].startswith("rv_")) and not (r["top"] and r["agree"] > 1): continue
             seen.add(k); T.append(r)
     G = load(D + "/train.jsonl"); n = len(G) + len(T)
+    V = sorted(glob.glob("/kaggle/input/**/submission_bigger/weights", recursive=True))
+    if globals().get("HARD_POOL") and V:          # the earlier model answers fresh puzzles twice; those it misses join the training data
+        try:
+            H = WORK + "/hard"; os.makedirs(H, exist_ok=True); t = time.time()
+            open(H + "/skip.jsonl", "w").writelines(json.dumps({"question": q}) + "\n" for q in stop)
+            py("hard_pool.py", "--kit", KIT, "--skip", D + "/train.jsonl", H + "/skip.jsonl", "--out", H + "/pool.jsonl")
+            pool = load(H + "/pool.jsonl"); open(H + "/in.jsonl", "w").writelines(json.dumps({"id": r["id"], "question": r["question"]}) + "\n" for r in pool)
+            subprocess.run([GEN, "solve.py", "--input", H + "/in.jsonl", "--output-dir", H + "/out", "--weights-dir", V[-1], "--samples", "2", "--per-round", "1", "--time-limit", "80", "--engine", "vllm"], check=True, timeout=7200)
+            from hard_pool import wrong
+            X, m = wrong(pool, load(H + "/out/generations.jsonl")); G += X; n += len(X)
+            open(H + "/hard.jsonl", "w").writelines(json.dumps(r, ensure_ascii=False) + "\n" for r in X)
+            print("HARD", len(X), "of", m, dict(Counter((r["family"], r["difficulty"]) for r in X)), round(time.time() - t), "s", flush=True)
+        except Exception: print("HARD POOL FAILED, training goes on without it", traceback.format_exc()[-800:], flush=True); os.system("pkill -9 -f [s]olve.py; pkill -9 -f VLL[M]; sleep 8")
     if globals().get("CLEARER"):          # the same puzzles and answers, with the small steps of the kit's solutions written out
         from clearer import clearer, plain_ending
         T = [{**r, "solution": plain_ending(r)} for r in T]

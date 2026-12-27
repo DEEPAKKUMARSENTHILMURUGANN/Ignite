@@ -302,7 +302,52 @@ def scheduling(q, s):
     return "\n".join(out)
 
 
-FN = {"calendar": calendar, "seating": seating, "scheduling": scheduling}
+# ---- letter codes ----
+POS = {c: i + 1 for i, c in enumerate("ABCDEFGHIJKLMNOPQRSTUVWXYZ")}
+
+
+def _arrow(m):
+    """M->U (+8) becomes M(13)->U(21) (+8)."""
+    a, b, k = m[1], m[2], int(m[4])
+    return f"{a}({POS[a]})->{b}({POS[b]}) {m[3]}{m[4]}" if (POS[b] - POS[a] - k) % 26 == 0 else m[0]
+
+
+def _shift(m):
+    """Y+5=D becomes Y(25)+5=30-26=4=D."""
+    a, k, b = m[1], int(m[2]), m[3]
+    n = POS[a] + k
+    if (n - POS[b]) % 26 or abs(n - POS[b]) > 26: return m[0]
+    return f"{a}({POS[a]}){m[2]}={n}" + ("" if n == POS[b] else f"{'-' if n > 26 else '+'}26={POS[b]}") + f"={b}"
+
+
+def _add(v):
+    """8, 15, 14 becomes 8+15=23, +14=37."""
+    t, out = v[0], []
+    for i, x in enumerate(v[1:]): t += x; out.append(f"{v[0]}+{x}={t}" if i == 0 else f"+{x}={t}")
+    return ", ".join(out)
+
+
+def coding(q, sol):
+    """Letter positions next to every letter that moves, and letter sums added up one letter at a time."""
+    rev = "Z=1, Y=2" in sol
+    def total(m):
+        v = [27 - POS[c] if rev else POS[c] for c in m[1]]
+        return f"{m[1]} ({m[2]} letters): {_add(v)}, sum {m[3]}" if len(v) > 1 and sum(v) == int(m[3]) == sum(v) and len(v) == int(m[2]) else m[0]
+    def final(m):
+        v = [int(x) for x in m[2].split("+")]
+        return f"Now {m[1]}: {m[2]}; {_add(v)}" if sum(v) == int(m[3]) else m[0]
+    out = []
+    for l in sol.split("\n"):
+        if not l.startswith("ANSWER"):
+            l = re.sub(r"\b([A-Z])->([A-Z]) (\(?)([+-]\d+)", _arrow, l)
+            l = re.sub(r"\b([A-Z])([+-]\d+)=([A-Z])\b", _shift, l)
+            l = re.sub(r"\b([A-Z]{2,}) \((\d+) letters\): sum (\d+)", total, l)
+            l = re.sub(r"^Now ([A-Z]+): (\d+(?:\+\d+)+) = (\d+)", final, l)
+        out.append(l)
+    return "\n".join(out)
+
+
+FN = {"calendar": calendar, "coding": coding, "seating": seating, "scheduling": scheduling}
 
 
 def clearer(r, limit=850):
