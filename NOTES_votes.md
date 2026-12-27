@@ -127,3 +127,9 @@ Weak trained types: seating .533 (harder .650), scheduling .550 (.650), calendar
 - Parts C and H came back on 27 Dec: C 932 usable of 4,121, H 3,968 usable of 7,742, no wrong rows and no missing batches. C, D, H and I together: 8,168 usable solutions.
 - GPU hours shown by Kaggle on 27 Dec about 09:30 IST: owner 16:22 (version 24 still running), first member 10:05 (parts C and H), second member 8:58 (parts D and I); J and K still to run.
 - Dates read on Unstop on 27 Dec 09:40 IST (page last updated 24 Dec): dry run 28 Dec 11:00 PM IST, deadline 29 Dec 11:59 PM IST. Unstop and the problem statement differ on the video (3-5 min / at most 3), the repository (public / private until the deadline) and the finale (8-10 Jan / 9-11 Jan); the owner is asking the organisers.
+
+# Version 24, the version 23 recipe on all 67 types (finished 27 Dec 2026)
+28,407 s in all. 23,994 kit-type rows and 13,427 teacher solutions, training 11,040 s, loss 0.107. 1,881,825,088 parameters, SHA-256
+33d9004ea6ce8b1efd9966670daf76c02f52c8c3155073121a9638850e9778b6. 1,000 practice puzzles, 16 votes, 31 minutes on 2 T4, 2,945 tokens per puzzle, all answered, VALID.
+Not scored yet: `experiments/last_test.py`. One T4 would need about twice as long, so solve.py's 95-minute limit may stop at about 12 votes for 2,000 puzzles there.
+- Next: `last_run.py` with parts C, D, H and I (27,994 kit-type rows, 10,506 new solutions without version 24's), then once more with J and K if they are ready in time.
