@@ -27,6 +27,8 @@ Data only: `python build_data.py --kit kit --out data`, then `python check_data.
 `evaluate.py` and `validate.py` are unchanged. `solve.py` and `train_sft.py` are extended from the starter kit versions.
 
 ## Datasets, models and licences
+Status on 27 December 2026: parts C, D, H, I, J and K were tried by Qwen3-4B, and the 13,577 puzzles with a usable correct solution are training data for Training A (notebook version 27) and Training B. "Prepared but not used yet" for these parts refers to our earlier entry, version 13.
+
 | Item | Source | Licence |
 |---|---|---|
 | Qwen3.5-2B, text part | Qwen, Hugging Face | Apache-2.0 |
@@ -49,6 +51,7 @@ Data only: `python build_data.py --kit kit --out data`, then `python check_data.
 | `ext/part_H.jsonl` (parts F and E together) and `ext/part_I.jsonl` (part G plus 1,433 puzzles of 10 further types), prepared but not used yet | The 10 types: Beam Verified Reasoning v7 by Marshoot Lab, huggingface.co/datasets/MarshootLab/beam-verified-reasoning-traces; made by `make_part_hi.py` | Apache-2.0 |
 | `ext/part_J.jsonl`, prepared but not used yet: 11,320 puzzles, 113 further types; first part: 6,840 puzzles of 57 types, 120 each | Mathematics Dataset (DeepMind; copy at midwestern-simulation/that-one-google-math-dataset), bAbI tasks (Meta; copy at RawthiL/babi_tasks), bAbI-steps (PNYX/babisteps), NLGraph (SadatHossain01/NLGraph-Deluxe), RuleTaker (tasksource/ruletaker), LogicBench (cogint/LogicBench-v1.0); made by `make_part_j_more.py`; 5,391 answers worked out again, puzzles that differ left out | Apache-2.0, CC-BY-3.0, MIT, Apache-2.0, Apache-2.0, MIT |
 | second part of `ext/part_J.jsonl`: 4,480 puzzles of 56 types, 80 each | 26 types from Procedural Pile, 30 from Beam Verified Reasoning v7; made by `make_part_j.py`; 367 answers worked out again, the rest keep the published answer | CC-BY-4.0, Apache-2.0 |
+| `ext/part_K.jsonl` (7,320 puzzles) and `ext/lost.jsonl` (4,320 of them): no new puzzles, only those of parts I and J that a stopped run had left unsolved; made by `make_part_k.py` | same sources as parts I and J | same licences as parts I and J |
 | `ext/ready_teacher.jsonl`, prepared but not used yet: 7,137 maths word problems with a solution written by gpt-oss-120b, the last answer and plain sums checked again by `make_ready.py` | Udgam Verified Math Solutions, huggingface.co/datasets/udgamlabs/verified-math-solutions; problems from GSM8K train | Apache-2.0, MIT |
 | Writes solutions for the extra puzzles, never used to answer the test | Qwen/Qwen3-4B | Apache-2.0 |
 | Extra test only: `ext/exam.jsonl` (1,599 exam puzzles) | RiddleBench, huggingface.co/datasets/ai4bharat/RiddleBench | "cc" on the dataset page, CC0 in the paper; never trained on |
