@@ -1,7 +1,7 @@
 """The last test: every model answers the same 1,986 puzzles: the 1,186 test puzzles, 320 of 8 types no model trained on (ext/fresh.jsonl), and 480 exam puzzles.
 That is about the size of the hidden test, so the first model's run with 24 votes is also the time check (rule: 120 minutes).
 Inputs: the puzzle-model dataset and the outputs of the runs whose models are compared (any folder submission_*/weights).
-Set MODELS = [("name", "part of the path of its weights", votes, "all" or "fresh"), ...] and TIPS = [text, ...] in the cell before this line:
+Set MODELS = [("name", "part of the path of its weights, or two parts joined by + for their average", votes, "all" or "fresh"), ...] and TIPS = [text, ...] in the cell before this line:
 import glob; exec(open(glob.glob("/kaggle/input/**/experiments/last_test.py", recursive=True)[0]).read())
 The last model trained on blood relations, coding, cube rotation and the like, so its "unseen" number on the 1,186 is not a score on new types; "fresh" is."""
 import glob, json, math, os, random, runpy, shutil, subprocess, sys, time
@@ -48,7 +48,11 @@ for name, path, votes, which in MODELS:
         S = snapshot_download("Qwen/Qwen3.5-2B", local_dir="/tmp/q35", allow_patterns=["*.json", "*.safetensors", "*.txt", "*.jinja"])
         subprocess.run([GEN, "-c", "import torch\nfrom transformers import AutoModelForCausalLM as A, AutoTokenizer as T\nA.from_pretrained('/tmp/q35', dtype=torch.float16).save_pretrained('/tmp/q35text'); T.from_pretrained('/tmp/q35').save_pretrained('/tmp/q35text')"], check=True)
     else:
-        w = sorted(p for p in glob.glob("/kaggle/input/**/weights", recursive=True) if path in p and os.path.isdir(p + "/base"))
+        ALL = [p for p in glob.glob("/kaggle/input/**/weights", recursive=True) if os.path.isdir(p + "/base")]
+        if "+" in path:                              # "part of path a+part of path b": test the average of the two models
+            two = [[p for p in ALL if x in p] for x in path.split("+")]; w = []
+            if all(len(x) == 1 for x in two): w = [f"/tmp/avg_{name}".replace(" ", "_")]; subprocess.run([GEN, "average.py", "--models", *[x[0] for x in two], "--out", w[0]], check=True)
+        else: w = sorted(p for p in ALL if path in p)
         print("MODEL", name, w, flush=True)
         if len(w) != 1: print("TEST FAILED", name, "needs exactly one folder", flush=True); continue
         w = w[0]

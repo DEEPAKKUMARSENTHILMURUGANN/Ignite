@@ -91,7 +91,7 @@ try:
     for f, x in (("gold", G), ("teacher", T)): open(f"{D}/{f}.jsonl", "w").writelines(json.dumps(r, ensure_ascii=False) + "\n" for r in x)
     R, U = WORK + "/runs/q35", WORK + "/submission_bigger"; W = U + "/weights/base"
     gen = lambda *a: subprocess.run([GEN, *a], check=True)
-    gen("-m", "torch.distributed.run", "--standalone", "--nproc_per_node", "2", "train_sft.py", "--model", M, "--train", D + "/gold.jsonl", D + "/teacher.jsonl", "--out", R)
+    gen("-m", "torch.distributed.run", "--standalone", "--nproc_per_node", "2", "train_sft.py", "--model", M, "--train", D + "/gold.jsonl", D + "/teacher.jsonl", "--out", R, "--seed", str(globals().get("SEED", 0)))
     gen("merge.py", "--model", M, "--adapter", R + "/adapter", "--alpha", "1.0", "--out", W)
     shutil.rmtree(R + "/ckpt", ignore_errors=True); shutil.copytree(R + "/logs", U + "/logs", dirs_exist_ok=True)
     N = param_count(W); assert N <= 2_000_000_000, N
