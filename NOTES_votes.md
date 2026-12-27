@@ -133,3 +133,4 @@ Weak trained types: seating .533 (harder .650), scheduling .550 (.650), calendar
 33d9004ea6ce8b1efd9966670daf76c02f52c8c3155073121a9638850e9778b6. 1,000 practice puzzles, 16 votes, 31 minutes on 2 T4, 2,945 tokens per puzzle, all answered, VALID.
 Not scored yet: `experiments/last_test.py`. One T4 would need about twice as long, so solve.py's 95-minute limit may stop at about 12 votes for 2,000 puzzles there.
 - Next: `last_run.py` with parts C, D, H and I (27,994 kit-type rows, 10,506 new solutions without version 24's), then once more with J and K if they are ready in time.
+- Version 25: last_run.py with parts C, D, H and I on top of version 24's solutions, queued 27 Dec 12:25 IST.
