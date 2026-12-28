@@ -7,7 +7,7 @@ Base model: the text part of Qwen3.5-2B (1,881,825,088 parameters, Apache-2.0), 
 2. **Self-generated data** (`self_data.py`): the untrained Qwen3-1.7B attempts training puzzles and 20 more types from Reasoning Gym (`rg/`); its own correct, short solutions are kept.
 3. **LoRA fine-tuning** (`train_sft.py`), then **merging at full or 0.6 strength** (`merge.py`) to keep more of the base model's general skill.
 4. **Voting** (`solve.py`): one greedy answer plus sampled ones, as many as the time limit allows. The puzzle text only goes to the model.
-5. **Self-check** (`check.py`, only in Training C): the model also learns to say whether one of its own solutions is right, and that weighs its vote. Used only if the final test shows a gain.
+5. **Self-check** (`check.py`, only in version 29): the model also learns to say whether one of its own solutions is right, and that weighs its vote. It showed no gain in the final test, so the entry uses plain votes.
 
 `pipeline.py judge` trains gold / self / gold+self / gold+self+more (14 further Reasoning Gym types, `rg/more.jsonl`) with **blood relations, coding and four Reasoning Gym types (syllogisms, zebra puzzles, cube rotation, leg counting) held out**, and picks the best by the official metric.
 Family relationships and the Caesar cipher are kept out of the judged extra types, because they are close to blood relations and coding.
@@ -28,7 +28,10 @@ Data only: `python build_data.py --kit kit --out data`, then `python check_data.
 `evaluate.py` and `validate.py` are unchanged. `solve.py` and `train_sft.py` are extended from the starter kit versions.
 
 ## Datasets, models and licences
-Status on 27 December 2026: parts C, D, H, I, J and K were tried by Qwen3-4B, and the 13,577 puzzles with a usable correct solution are training data for Training A (notebook version 27) and Training B. "Prepared but not used yet" for these parts refers to our earlier entry, version 13.
+Which data each model used:
+- **Version 24** (own account): kit and harder puzzles of all types, plus correct solutions for the 67 types of `rg/`, `ext/varied.jsonl`, `ext/aptitude.jsonl`, `ext/synlogic.jsonl` and parts A and B, written by Qwen3-4B or the untrained base model.
+- **Training B** (Pravinthaa's account): the same, plus the usable solutions of parts C, D, H, I, J and K and `ext/ready_teacher.jsonl`. About 190 types.
+- **Version 29** (own account, continued from version 24): also a hard pool of kit types, `ext/steps.jsonl` and the self-check examples.
 
 | Item | Source | Licence |
 |---|---|---|
@@ -37,24 +40,24 @@ Status on 27 December 2026: parts C, D, H, I, J and K were tried by Qwen3-4B, an
 | train / dev / dev_unlabeled | organisers' starter kit | not stated in the kit; do not redistribute |
 | Harder puzzles, difficulty 4-5 | `puzzlegen/`, our own generator | ours |
 | Extra puzzle types, `rg/` | Reasoning Gym 0.1.25, github.com/open-thought/reasoning-gym; made by `make_rg.py` | Apache-2.0 |
-| Prepared, not yet trained on: `ext/synlogic.jsonl` (1,319 puzzles, 3 types) | SynLogic, huggingface.co/datasets/MiniMaxAI/SynLogic; picked by `make_ext.py` | MIT |
-| Prepared, not yet trained on: `ext/aptitude.jsonl` (1,200 real aptitude questions) | AQuA-RAT, huggingface.co/datasets/deepmind/aqua_rat; picked and checked by `make_aqua.py` | Apache-2.0 |
-| `ext/varied.jsonl`, not yet in the entry: 16 more puzzle types (2,560 puzzles) | Reasoning Gym 0.1.25; made by `make_more.py` | Apache-2.0 |
+| `ext/synlogic.jsonl` (1,319 puzzles, 3 types) | SynLogic, huggingface.co/datasets/MiniMaxAI/SynLogic; picked by `make_ext.py` | MIT |
+| `ext/aptitude.jsonl` (1,200 real aptitude questions) | AQuA-RAT, huggingface.co/datasets/deepmind/aqua_rat; picked and checked by `make_aqua.py` | Apache-2.0 |
+| `ext/varied.jsonl`: 16 more puzzle types (2,560 puzzles) | Reasoning Gym 0.1.25; made by `make_more.py` | Apache-2.0 |
 | `ext/varied.jsonl`: 526 logic grids, 400 bracket errors (each bracket answer checked again) | SynLogic, huggingface.co/datasets/MiniMaxAI/SynLogic | MIT |
 | `ext/varied.jsonl`: 2,600 more aptitude questions, checked like the first 1,200 | AQuA-RAT, huggingface.co/datasets/deepmind/aqua_rat | Apache-2.0 |
 | `ext/varied.jsonl`: 1,000 word problems | GSM8K train, github.com/openai/grade-school-math (fixed commit) | MIT |
-| `ext/part_A.jsonl`, `ext/part_B.jsonl`, prepared but not used yet: 18,058 more puzzles of the same kinds (28 + 16 Reasoning Gym types, GSM8K train, brackets), to be solved by team members with `experiments/solve_part.py` | Reasoning Gym 0.1.25, GSM8K, SynLogic; made by `make_parts.py` | Apache-2.0, MIT, MIT |
-| `ext/part_C.jsonl`, prepared but not used yet: 4,121 puzzles of 11 further types | Reasoning Gym 0.1.25 (6 types), SynLogic (5 types); made by `make_part_c.py` | Apache-2.0, MIT |
-| `ext/part_D.jsonl`, prepared but not used yet: 4,400 puzzles of 11 further types (4x4 grids, matrices, paths, anagram groups, button presses) | Reasoning Gym 0.1.25; each question asks for one part of the answer, worked out again by `make_part_d.py`; only puzzles with a single solution | Apache-2.0 |
-| `ext/part_E.jsonl`, prepared but not used yet: 3,192 puzzles of 11 further types | SynLogic (7 types), Reasoning Gym 0.1.25 (4 types); each answer worked out again by `make_part_e.py`; only puzzles whose asked part is certain | MIT, Apache-2.0 |
-| `ext/part_F.jsonl`, prepared but not used yet: 4,550 puzzles of 13 further types (ages, overlapping groups, clock angles, schedules, routes and more) | Udgam Logic Puzzles by Udgam Labs, huggingface.co/datasets/udgamlabs/logic-puzzles; every answer worked out again by `make_part_f.py` | CC-BY-4.0 |
-| `ext/part_G.jsonl`, prepared but not used yet: 4,599 puzzles of 20 further logic types | Procedural Pile, huggingface.co/datasets/reasoning-core/procedural-pile (arXiv 2608.05148); `make_part_g.py` worked out the answers of 8 types again, the other 12 keep the published answer | CC-BY-4.0 |
-| `ext/part_H.jsonl` (parts F and E together) and `ext/part_I.jsonl` (part G plus 1,433 puzzles of 10 further types), prepared but not used yet | The 10 types: Beam Verified Reasoning v7 by Marshoot Lab, huggingface.co/datasets/MarshootLab/beam-verified-reasoning-traces; made by `make_part_hi.py` | Apache-2.0 |
-| `ext/part_J.jsonl`, prepared but not used yet: 11,320 puzzles, 113 further types; first part: 6,840 puzzles of 57 types, 120 each | Mathematics Dataset (DeepMind; copy at midwestern-simulation/that-one-google-math-dataset), bAbI tasks (Meta; copy at RawthiL/babi_tasks), bAbI-steps (PNYX/babisteps), NLGraph (SadatHossain01/NLGraph-Deluxe), RuleTaker (tasksource/ruletaker), LogicBench (cogint/LogicBench-v1.0); made by `make_part_j_more.py`; 5,391 answers worked out again, puzzles that differ left out | Apache-2.0, CC-BY-3.0, MIT, Apache-2.0, Apache-2.0, MIT |
+| `ext/part_A.jsonl`, `ext/part_B.jsonl`: 18,058 more puzzles of the same kinds (28 + 16 Reasoning Gym types, GSM8K train, brackets), to be solved by team members with `experiments/solve_part.py` | Reasoning Gym 0.1.25, GSM8K, SynLogic; made by `make_parts.py` | Apache-2.0, MIT, MIT |
+| `ext/part_C.jsonl`: 4,121 puzzles of 11 further types | Reasoning Gym 0.1.25 (6 types), SynLogic (5 types); made by `make_part_c.py` | Apache-2.0, MIT |
+| `ext/part_D.jsonl`: 4,400 puzzles of 11 further types (4x4 grids, matrices, paths, anagram groups, button presses) | Reasoning Gym 0.1.25; each question asks for one part of the answer, worked out again by `make_part_d.py`; only puzzles with a single solution | Apache-2.0 |
+| `ext/part_E.jsonl`: 3,192 puzzles of 11 further types | SynLogic (7 types), Reasoning Gym 0.1.25 (4 types); each answer worked out again by `make_part_e.py`; only puzzles whose asked part is certain | MIT, Apache-2.0 |
+| `ext/part_F.jsonl`: 4,550 puzzles of 13 further types (ages, overlapping groups, clock angles, schedules, routes and more) | Udgam Logic Puzzles by Udgam Labs, huggingface.co/datasets/udgamlabs/logic-puzzles; every answer worked out again by `make_part_f.py` | CC-BY-4.0 |
+| `ext/part_G.jsonl`: 4,599 puzzles of 20 further logic types | Procedural Pile, huggingface.co/datasets/reasoning-core/procedural-pile (arXiv 2608.05148); `make_part_g.py` worked out the answers of 8 types again, the other 12 keep the published answer | CC-BY-4.0 |
+| `ext/part_H.jsonl` (parts F and E together) and `ext/part_I.jsonl` (part G plus 1,433 puzzles of 10 further types) | The 10 types: Beam Verified Reasoning v7 by Marshoot Lab, huggingface.co/datasets/MarshootLab/beam-verified-reasoning-traces; made by `make_part_hi.py` | Apache-2.0 |
+| `ext/part_J.jsonl`: 11,320 puzzles, 113 further types; first part: 6,840 puzzles of 57 types, 120 each | Mathematics Dataset (DeepMind; copy at midwestern-simulation/that-one-google-math-dataset), bAbI tasks (Meta; copy at RawthiL/babi_tasks), bAbI-steps (PNYX/babisteps), NLGraph (SadatHossain01/NLGraph-Deluxe), RuleTaker (tasksource/ruletaker), LogicBench (cogint/LogicBench-v1.0); made by `make_part_j_more.py`; 5,391 answers worked out again, puzzles that differ left out | Apache-2.0, CC-BY-3.0, MIT, Apache-2.0, Apache-2.0, MIT |
 | second part of `ext/part_J.jsonl`: 4,480 puzzles of 56 types, 80 each | 26 types from Procedural Pile, 30 from Beam Verified Reasoning v7; made by `make_part_j.py`; 367 answers worked out again, the rest keep the published answer | CC-BY-4.0, Apache-2.0 |
 | `ext/part_K.jsonl` (7,320 puzzles) and `ext/lost.jsonl` (4,320 of them): no new puzzles, only those of parts I and J that a stopped run had left unsolved; made by `make_part_k.py` | same sources as parts I and J | same licences as parts I and J |
-| `ext/steps.jsonl`, prepared for a possible Training C: 5,130 puzzles of 19 kinds, and `ext/probe.jsonl`: 380 more of the same kinds, only for testing with every step written out (percentages, ages, work rate, trains, house grids and more); every answer worked out again by `make_part_l.py` | SLM-Synthetic-Reasoning, huggingface.co/datasets/wren6991/SLM-Synthetic-Reasoning (4,810 puzzles); logic grid pool, huggingface.co/datasets/Emulated-Inc/logic-grid-puzzles-training-pool (700 puzzles, its rule-generated part) | CC0-1.0, CC-BY-4.0 |
-| `ext/ready_teacher.jsonl`, prepared but not used yet: 7,137 maths word problems with a solution written by gpt-oss-120b, the last answer and plain sums checked again by `make_ready.py` | Udgam Verified Math Solutions, huggingface.co/datasets/udgamlabs/verified-math-solutions; problems from GSM8K train | Apache-2.0, MIT |
+| `ext/steps.jsonl`: 5,130 puzzles of 19 kinds, and `ext/probe.jsonl`: 380 more of the same kinds, only for testing with every step written out (percentages, ages, work rate, trains, house grids and more); every answer worked out again by `make_part_l.py` | SLM-Synthetic-Reasoning, huggingface.co/datasets/wren6991/SLM-Synthetic-Reasoning (4,810 puzzles); logic grid pool, huggingface.co/datasets/Emulated-Inc/logic-grid-puzzles-training-pool (700 puzzles, its rule-generated part) | CC0-1.0, CC-BY-4.0 |
+| `ext/ready_teacher.jsonl`: 7,137 maths word problems with a solution written by gpt-oss-120b, the last answer and plain sums checked again by `make_ready.py` | Udgam Verified Math Solutions, huggingface.co/datasets/udgamlabs/verified-math-solutions; problems from GSM8K train | Apache-2.0, MIT |
 | Writes solutions for the extra puzzles, never used to answer the test | Qwen/Qwen3-4B | Apache-2.0 |
 | Extra test only: `ext/exam.jsonl` (1,599 exam puzzles) | RiddleBench, huggingface.co/datasets/ai4bharat/RiddleBench | "cc" on the dataset page, CC0 in the paper; never trained on |
 | Self-generated solutions | sampled from Qwen3-1.7B | from an Apache-2.0 model |
@@ -99,6 +102,23 @@ Rows without a model name are Qwen3-1.7B. A second run of its gold+self+more mod
 
 
 The last three Qwen3-1.7B rows are from notebook version 6 (2.8 hours); the Qwen3.5-2B rows are from versions 9 and 12. With the same four votes, training raises Qwen3-1.7B from 0.397 to 0.468; the gain is on trained types, and unseen types stay about level (0.354 against 0.364). The recipe was picked on this same benchmark, so its score is slightly optimistic.
+
+Final comparison, 28 December 2026: the same 1,986 puzzles for every model (`experiments/last_test.py`), 4 votes unless stated. "New types" are 8 types (320 puzzles) that no model was trained on. "Estimate" is the contest formula with those 8 types as the unseen part.
+
+| Model | Temperature | Seen | Harder | New types | Estimate | RiddleBench |
+|---|---|---|---|---|---|---|
+| Qwen3.5-2B untrained | 0.6 | | | 0.400 | | |
+| Version 24, 1 answer | 0.6 | 0.725 | 0.774 | 0.284 | 0.506 | 0.188 |
+| Version 24 | 0.6 | 0.742 | 0.782 | 0.369 | 0.570 | 0.246 |
+| Version 24, 8 votes | 0.6 | 0.761 | 0.779 | 0.397 | 0.591 | 0.306 |
+| Version 24 | 1.0 | 0.769 | 0.770 | 0.388 | 0.585 | 0.271 |
+| Version 24 with a general tip in the prompt | 0.6 | 0.661 | 0.579 | 0.391 | 0.515 | 0.292 |
+| Version 24 mixed with the untrained weights, 6:1 | 1.0 | 0.747 | 0.722 | 0.431 | 0.594 | 0.269 |
+| Version 24 mixed with the untrained weights, 3:1 | 1.0 | 0.692 | 0.687 | 0.431 | 0.571 | 0.260 |
+| Version 29 | 1.0 | 0.756 | 0.721 | 0.416 | 0.587 | 0.296 |
+| Version 29 with self-check | 1.0 | 0.758 | 0.732 | 0.397 | 0.579 | 0.306 |
+
+What we learned: training raises the types it has seen and their harder versions a lot, and more votes help everywhere. It did not raise truly new types above the untrained model (0.40), even with 67 types in the training data. Differences below about 0.03 on the new types are chance.
 
 Exam test, 480 RiddleBench questions never trained on, 16 votes: our entry 136 right (28%), untrained Qwen3-1.7B 109 (23%), untrained Qwen3.5-2B 90 (19%). Details in `NOTES_votes.md`.
 
