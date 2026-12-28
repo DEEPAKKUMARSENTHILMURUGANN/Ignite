@@ -223,3 +223,6 @@ The self-check is used in the entry only if the final test shows a gain. Checks 
 - A tip in the prompt hurts. Weighting sure answers does not help. Temperature 1.0 is level with or better than 0.6 at 4 votes (small difference).
 - 8 votes took 56 minutes on two T4s for 1,986 puzzles.
 - Next: test_cell_2.py mixes V24 with the untrained weights (6/7 and 3/4 of V24), 4 votes at temperature 1.0, compared with the .742 / .388 row.
+
+## Version 29 (A2), trained on from version 24 (28 Dec)
+`last_run_5.py`, 17,178 s in all. Hard pool: V24 missed 5,499 of 12,000 fresh kit-type puzzles. 48,156 rows (21.3 million tokens), 5,000 of them yes/no checks. Stopped by its own time limit at step 2,470 of 4,199 (59%), mean loss 0.104; the memory restart worked. 1,881,825,088 parameters, SHA-256 ea447d4077e117556d3c008ae66d88836e2692c1bb20780b39aba3c8695907c1. Test: `experiments/test_cell_3.py`.
