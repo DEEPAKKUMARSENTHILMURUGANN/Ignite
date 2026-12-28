@@ -116,9 +116,11 @@ Final comparison, 28 December 2026: the same 1,986 puzzles for every model (`exp
 | Version 24 mixed with the untrained weights, 6:1 | 1.0 | 0.747 | 0.722 | 0.431 | 0.594 | 0.269 |
 | Version 24 mixed with the untrained weights, 3:1 | 1.0 | 0.692 | 0.687 | 0.431 | 0.571 | 0.260 |
 | Version 29 | 1.0 | 0.756 | 0.721 | 0.416 | 0.587 | 0.296 |
+| **Training B (190 types)** | 1.0 | 0.739 | 0.768 | **0.469** | **0.623** | 0.279 |
+| Version 29 and B averaged | 1.0 | 0.778 | 0.740 | 0.441 | 0.610 | 0.296 |
 | Version 29 with self-check | 1.0 | 0.758 | 0.732 | 0.397 | 0.579 | 0.306 |
 
-What we learned: training raises the types it has seen and their harder versions a lot, and more votes help everywhere. It did not raise truly new types above the untrained model (0.40), even with 67 types in the training data. Differences below about 0.03 on the new types are chance.
+What we learned: training raises the types it has seen and their harder versions a lot, and more votes help everywhere. Truly new types stayed at the level of the untrained model (0.40) with 67 types in the training data, and rose to 0.47 with about 190 types (training B), while more puzzles of known types (version 29) did not help them. Variety matters more than volume. Differences below about 0.03 on the new types are chance.
 
 Exam test, 480 RiddleBench questions never trained on, 16 votes: our entry 136 right (28%), untrained Qwen3-1.7B 109 (23%), untrained Qwen3.5-2B 90 (19%). Details in `NOTES_votes.md`.
 

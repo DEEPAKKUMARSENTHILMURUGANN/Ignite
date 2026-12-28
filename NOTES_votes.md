@@ -249,3 +249,12 @@ Continued at step 2,200 of 4,698 and finished, 11,017 s. Saved and restarted by 
 No gain over V24: the differences are within chance, only harder types look a little worse. The 19 kinds with written-out steps (380 unseen puzzles) reach .858, .895 with self-check, so those kinds are learned; that does not carry over to other new types. Self-check took 285 s for 1,986 puzzles.
 
 Organisers, 28 December 2026, 14:25 IST (h4rsh, Discord): "The dry run has been dropped." (second confirmation; Unstop still lists it for 28 December 11 PM IST).
+
+## Test of training B, 28 Dec (4 votes, temperature 1.0)
+| model | our objective | seen | harder | 8 new types | RiddleBench | contest formula with the new types as unseen |
+|---|---|---|---|---|---|---|
+| B | .728 | .739 | .768 | .469 | .279 | .623 |
+| A2 and B averaged | .737 | .778 | .740 | .441 | .296 | .610 |
+
+B (190 types, fewer kit puzzles, no school-maths surplus) is the first model above the untrained one (.400) on new types. The 19 kinds with written-out steps, which B never saw: .766. So more types do help new types; more puzzles of known types (A2) don't.
+Plan for the night: `experiments/wide_run.py` (training D: B's data, another seed, plus the 19 kinds) to average with B; `experiments/night_test_b.py` (practice run on one GPU and 16 votes for B).
