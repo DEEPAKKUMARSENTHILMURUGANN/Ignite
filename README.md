@@ -108,7 +108,7 @@ Final comparison, 28 December 2026: the same 1,986 puzzles for every model (`exp
 | Model | Temperature | Seen | Harder | New types | Estimate | RiddleBench |
 |---|---|---|---|---|---|---|
 | Qwen3.5-2B untrained | 0.6 | | | 0.400 | | |
-| Version 24, 1 answer | 0.6 | 0.725 | 0.774 | 0.284 | 0.506 | 0.188 |
+| Version 24, 1 answer | 0.6 | 0.725 | 0.774 | 0.284 | 0.508 | 0.188 |
 | Version 24 | 0.6 | 0.742 | 0.782 | 0.369 | 0.570 | 0.246 |
 | Version 24, 8 votes | 0.6 | 0.761 | 0.779 | 0.397 | 0.591 | 0.306 |
 | Version 24 | 1.0 | 0.769 | 0.770 | 0.388 | 0.585 | 0.271 |
