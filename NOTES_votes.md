@@ -238,3 +238,12 @@ New types rise a little (320 puzzles, so about .03 either way is chance), seen a
 
 ## Training B, second half (28 Dec)
 Continued at step 2,200 of 4,698 and finished, 11,017 s. Saved and restarted by itself once when memory ran low. 27,994 kit rows, 28,696 solutions, 1,881,825,088 parameters, SHA-256 01be045fe8480471e6c71aa1e87a4098c7c131e3e84fbee4460c2063cf231f37. Test: `experiments/test_cell_4.py` (alone, and averaged with version 29).
+
+### Test of version 29 (A2), 28 Dec, 4 votes, temperature 1.0
+| model | our objective | seen | harder | types V24 trained on | 8 new types | RiddleBench | contest formula with the new types as unseen |
+|---|---|---|---|---|---|---|---|
+| V24 | .742 | .769 | .770 | .701 | .388 | .271 | .585 |
+| A2 | .718 | .756 | .721 | .689 | .416 | .296 | .587 |
+| A2 + self-check | .724 | .758 | .732 | .693 | .397 | .306 | .579 |
+
+No gain over V24: the differences are within chance, only harder types look a little worse. The 19 kinds with written-out steps (380 unseen puzzles) reach .858, .895 with self-check, so those kinds are learned; that does not carry over to other new types. Self-check took 285 s for 1,986 puzzles.
