@@ -226,3 +226,15 @@ The self-check is used in the entry only if the final test shows a gain. Checks 
 
 ## Version 29 (A2), trained on from version 24 (28 Dec)
 `last_run_5.py`, 17,178 s in all. Hard pool: V24 missed 5,499 of 12,000 fresh kit-type puzzles. 48,156 rows (21.3 million tokens), 5,000 of them yes/no checks. Stopped by its own time limit at step 2,470 of 4,199 (59%), mean loss 0.104; the memory restart worked. 1,881,825,088 parameters, SHA-256 ea447d4077e117556d3c008ae66d88836e2692c1bb20780b39aba3c8695907c1. Test: `experiments/test_cell_3.py`.
+
+## Test 2: version 24 mixed with the untrained weights (4 votes, temperature 1.0)
+| share of V24 | our objective | seen | harder | 8 new types | contest formula with the new types as unseen |
+|---|---|---|---|---|---|
+| 100% (test 1) | .742 | .769 | .770 | .388 | .585 |
+| 86% | .718 | .747 | .722 | .431 | .594 |
+| 75% | .683 | .692 | .687 | .431 | .571 |
+
+New types rise a little (320 puzzles, so about .03 either way is chance), seen and harder types fall. No clear gain.
+
+## Training B, second half (28 Dec)
+Continued at step 2,200 of 4,698 and finished, 11,017 s. Saved and restarted by itself once when memory ran low. 27,994 kit rows, 28,696 solutions, 1,881,825,088 parameters, SHA-256 01be045fe8480471e6c71aa1e87a4098c7c131e3e84fbee4460c2063cf231f37. Test: `experiments/test_cell_4.py` (alone, and averaged with version 29).
