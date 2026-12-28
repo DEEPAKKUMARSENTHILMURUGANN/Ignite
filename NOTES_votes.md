@@ -247,3 +247,5 @@ Continued at step 2,200 of 4,698 and finished, 11,017 s. Saved and restarted by 
 | A2 + self-check | .724 | .758 | .732 | .693 | .397 | .306 | .579 |
 
 No gain over V24: the differences are within chance, only harder types look a little worse. The 19 kinds with written-out steps (380 unseen puzzles) reach .858, .895 with self-check, so those kinds are learned; that does not carry over to other new types. Self-check took 285 s for 1,986 puzzles.
+
+Organisers, 28 December 2026, 14:25 IST (h4rsh, Discord): "The dry run has been dropped." (second confirmation; Unstop still lists it for 28 December 11 PM IST).
