@@ -17,12 +17,12 @@ We submit **model E**: the average of our two best trainings (B and D), trained 
 
 - Parameters: 1,881,825,088 (limit 2.0 billion)
 - SHA-256 of `weights/base/model.safetensors`: `2397b591e413e3fe859a4fd3be261a85b09200f607040f14f5c6f72740aeb2c7`
-- Weights and training data: @@LINK@@
+- Weights and training data: [https://www.kaggle.com/datasets/ahamedshalmanh/small-brain-big-reasoning-final](https://www.kaggle.com/datasets/ahamedshalmanh/small-brain-big-reasoning-final) (version 1)
 
 ## Set up and answer puzzles
 Needs Python 3.14 and one NVIDIA GPU. After setup it runs offline and uses no API keys or environment variables.
 1. `pip install -r requirements.txt`
-2. Download the weights from the link above, so that `weights/base/model.safetensors` exists.
+2. Download the weights from the link above and put the folder `weights` next to `solve.py`, so that `weights/base/model.safetensors` exists.
 3. `python solve.py --input test_inputs.jsonl --output-dir out/ --weights-dir weights/`
 
 It writes `predictions.csv`, `generations.jsonl` and `run_info.json`. It starts no new voting round that would end after 95 minutes.
