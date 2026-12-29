@@ -13,3 +13,4 @@ Both models train the text part of Qwen3.5-2B (1,881,825,088 parameters) for one
 - `average.py` averages the weights of trained models: `python average.py --models B/weights D/weights --out weights`.
 - `final/practice_and_16_votes.txt.gz`: practice run of the averaged B and D on one GPU (valid, 57 minutes) and its test with 16 votes.
 - `final/training_E_and_4_votes.txt.gz`: training E and its test with 4 votes.
+- `final/comparison_4_votes.txt.gz`: B and D averaged, and D alone, 4 votes each, on Pravinthaa's account (copied from the page while the run was going; its third test, with A2, was not used).

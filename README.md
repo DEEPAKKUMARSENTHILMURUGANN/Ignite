@@ -124,7 +124,9 @@ Final comparison, 28 December 2026: the same 1,986 puzzles for every model (`exp
 | Training B, second test | 1.0 | 0.744 | 0.771 | 0.481 | 0.632 | 0.275 |
 | **Training B, 8 votes** | 1.0 | 0.767 | 0.786 | 0.500 | **0.651** | 0.308 |
 | **Training B, 16 votes** | 1.0 | 0.756 | 0.785 | 0.506 | **0.651** | 0.327 |
+| Training D | 1.0 | 0.756 | 0.795 | 0.419 | 0.606 | 0.298 |
 | B and D averaged | 1.0 | 0.767 | 0.786 | 0.438 | 0.617 | 0.292 |
+| B and D averaged, second test | 1.0 | 0.767 | 0.791 | 0.441 | 0.62 | 0.292 |
 | B and D averaged, 8 votes | 1.0 | 0.778 | 0.821 | 0.475 | 0.649 | 0.317 |
 | **B and D averaged, 16 votes** | 1.0 | 0.792 | 0.812 | 0.509 | **0.669** | 0.356 |
 | **Training E** (short extra training from B and D averaged) | 1.0 | 0.778 | 0.806 | 0.472 | **0.644** | 0.298 |
