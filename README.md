@@ -1,28 +1,52 @@
 # Small Brain, Big Reasoning: our entry
 
-Base model: the text part of Qwen3.5-2B (1,881,825,088 parameters, Apache-2.0), without its vision part. Backup entry: Qwen3-1.7B (1.72B parameters, Apache-2.0). Keep this repository, the data and the weights private until the deadline.
+A 1.88-billion-parameter model that solves logic and aptitude puzzles offline: the text part of Qwen3.5-2B, fine-tuned on checked solutions of about 190 puzzle types.
 
-## Approach
-1. **Gold data**: 1,000 kit puzzles per type plus 600 harder ones (difficulty 4) per type from `puzzlegen/`, with step-by-step solutions.
-2. **Self-generated data** (`self_data.py`): the untrained Qwen3-1.7B attempts training puzzles and 20 more types from Reasoning Gym (`rg/`); its own correct, short solutions are kept.
-3. **LoRA fine-tuning** (`train_sft.py`), then **merging at full or 0.6 strength** (`merge.py`) to keep more of the base model's general skill.
-4. **Voting** (`solve.py`): one greedy answer plus sampled ones, as many as the time limit allows. The puzzle text only goes to the model.
-5. **Self-check** (`check.py`, only in version 29): the model also learns to say whether one of its own solutions is right, and that weighs its vote. It showed no gain in the final test, so the entry uses plain votes.
+## Key results
+- **0.665** on our estimate of the contest score, with 8 votes. This is our own test of 1,986 puzzles, not the organisers' test.
+- **New puzzle types: 0.503**, against 0.400 for the untrained model (4 votes). No model of ours was trained on these 8 types.
+- **RiddleBench exam questions: 0.335**, against 0.188 for the untrained model, which even had 16 votes. Never used for training.
+- **Time: 57 minutes** for 1,000 puzzles with 16 votes on one Tesla T4, measured with the average of B and D, which has the same size. The limit is 120 minutes.
 
-`pipeline.py judge` trains gold / self / gold+self / gold+self+more (14 further Reasoning Gym types, `rg/more.jsonl`) with **blood relations, coding and four Reasoning Gym types (syllogisms, zebra puzzles, cube rotation, leg counting) held out**, and picks the best by the official metric.
-Family relationships and the Caesar cipher are kept out of the judged extra types, because they are close to blood relations and coding.
-The recipe was chosen on Qwen3-1.7B, then the same data was used to train Qwen3.5-2B (`experiments/newer_base_trained_cell.py`), which scored higher.
-`experiments/newer_base_final_cell.py` trains the final Qwen3.5-2B on every type; `pipeline.py final` does the same for Qwen3-1.7B. Either way this retrains that recipe on every type. The held-out score applies to the judged model, not directly to the final one.
+**Main finding: variety beats volume.** More puzzles of known types did not help on new types; many different types did.
+
+**Wrong answers in public data.** We checked answers with our own code. Of 564 made-up operator puzzles from SynLogic that we could read, 43 did not match our exact calculation. We also found wrong labels in AQuA-RAT and Reasoning Gym, and left these puzzles out or corrected them (see "Data problems found").
+
+## Final model
+We submit **model E**: the average of our two best trainings (B and D), trained 38 minutes more on 3,000 new checked puzzles and 3,000 old solutions. With the same number of votes it was level with or ahead of that average on seen, harder and new types (0.644 against 0.617 with 4 votes, 0.665 against 0.649 with 8). The lead is small and could partly be chance.
+
+- Parameters: 1,881,825,088 (limit 2.0 billion)
+- SHA-256 of `weights/base/model.safetensors`: `2397b591e413e3fe859a4fd3be261a85b09200f607040f14f5c6f72740aeb2c7`
+- Weights and training data: @@LINK@@
 
 ## Set up and answer puzzles
 Needs Python 3.14 and one NVIDIA GPU. After setup it runs offline and uses no API keys or environment variables.
 1. `pip install -r requirements.txt`
-2. Download the weights to `weights/` (link: to be added at submission). 1,881,825,088 parameters, SHA-256 `18c897507bd9e23f447ad9474a5743377a974532565ab5d7d29805d892c53d37`.
-3. `python solve.py --input test.jsonl --output-dir out --weights-dir weights`. It stops starting new voting rounds after 95 minutes, to stay under the 120-minute limit.
+2. Download the weights from the link above, so that `weights/base/model.safetensors` exists.
+3. `python solve.py --input test_inputs.jsonl --output-dir out/ --weights-dir weights/`
 
-## Reproduce
-Open `run_on_kaggle.ipynb` on Kaggle (GPU T4 x2) and run MODE = quick, judge, final. Seeds are fixed (0); training logs go to `logs/`.
-Data only: `python build_data.py --kit kit --out data`, then `python check_data.py data/train.jsonl`.
+It writes `predictions.csv`, `generations.jsonl` and `run_info.json`. It starts no new voting round that would end after 95 minutes.
+
+## Approach
+1. **Puzzles of the organisers' types**: kit puzzles and harder ones from `puzzlegen/`. `clearer.py` spells out skipped steps in the solutions and recomputes each step it adds.
+2. **Puzzles of other types** from public collections (table below). Qwen3-4B writes solutions; only those that reach the known answer are kept.
+3. **Checks**: answers are worked out again with separate code wherever a program can read the question (`check_data.py`, `check_rg.py`, `ext_checks.py`).
+4. **LoRA fine-tuning** (`train_sft.py`), merged at full strength (`merge.py`). Two models, B and D, are trained with different seeds and **averaged** (`average.py`).
+5. **Voting** (`solve.py`): one greedy answer and sampled ones at temperature 1.0, then a plain majority. The puzzle text only goes to the model: no solver, code execution, search or lookup.
+
+## Reproduce the weights
+All training ran on free Kaggle GPUs (T4 x2). Make a private Kaggle dataset from this repository, with the starter kit in the folder `kit/`. Each step is one notebook cell:
+
+| Step | Cell | Inputs | GPU time |
+|---|---|---|---|
+| 1. Solutions for the public puzzles | `experiments/solve_part.py`, `experiments/bigger_run.py` | this dataset | see `NOTES_votes.md` |
+| 2. Model B | `experiments/last_run_3.py`; if it stops, `experiments/resume_run.py` continues | this dataset, output of step 1 | 8.6 h |
+| 3. Model D | `experiments/wide_run.py` | this dataset, output of step 2 | 5.7 h |
+| 4. Average of B and D | made by step 5 with `average.py` | outputs of steps 2 and 3 | none |
+| 5. Model E | `experiments/small_run.py` | this dataset, outputs of steps 2 and 3 | 1.7 h with setup and test |
+| 6. Final package | `experiments/final_package.py` | this dataset, outputs of steps 2, 3 and 5 | none |
+
+The exact puzzles and solutions each model was trained on are in `training_data/` next to the weights, so step 1 can be skipped. Settings, seeds, loss logs, run times and hashes: `logs/README.md`. Training on GPUs is not exact to the last bit, so a repeated run gives nearly the same weights, not the same hash. Averaging gives the same hash each time.
 
 ## Files from the organisers
 `evaluate.py` and `validate.py` are unchanged. `solve.py` and `train_sft.py` are extended from the starter kit versions.
@@ -118,21 +142,22 @@ Final comparison, 28 December 2026: the same 1,986 puzzles for every model (`exp
 | Version 24 mixed with the untrained weights, 6:1 | 1.0 | 0.747 | 0.722 | 0.431 | 0.594 | 0.269 |
 | Version 24 mixed with the untrained weights, 3:1 | 1.0 | 0.692 | 0.687 | 0.431 | 0.571 | 0.260 |
 | Version 29 | 1.0 | 0.756 | 0.721 | 0.416 | 0.587 | 0.296 |
-| **Training B (190 types)** | 1.0 | 0.739 | 0.768 | **0.469** | **0.623** | 0.279 |
+| Training B (190 types) | 1.0 | 0.739 | 0.768 | **0.469** | **0.623** | 0.279 |
 | Version 29 and B averaged | 1.0 | 0.778 | 0.740 | 0.441 | 0.610 | 0.296 |
 | Version 29 with self-check | 1.0 | 0.758 | 0.732 | 0.397 | 0.579 | 0.306 |
 | Training B, second test | 1.0 | 0.744 | 0.771 | 0.481 | 0.632 | 0.275 |
-| **Training B, 8 votes** | 1.0 | 0.767 | 0.786 | 0.500 | **0.651** | 0.308 |
-| **Training B, 16 votes** | 1.0 | 0.756 | 0.785 | 0.506 | **0.651** | 0.327 |
+| Training B, 8 votes | 1.0 | 0.767 | 0.786 | 0.500 | **0.651** | 0.308 |
+| Training B, 16 votes | 1.0 | 0.756 | 0.785 | 0.506 | **0.651** | 0.327 |
 | Training D | 1.0 | 0.756 | 0.795 | 0.419 | 0.606 | 0.298 |
 | B and D averaged | 1.0 | 0.767 | 0.786 | 0.438 | 0.617 | 0.292 |
 | B and D averaged, second test | 1.0 | 0.767 | 0.791 | 0.441 | 0.62 | 0.292 |
 | B and D averaged, 8 votes | 1.0 | 0.778 | 0.821 | 0.475 | 0.649 | 0.317 |
 | **B and D averaged, 16 votes** | 1.0 | 0.792 | 0.812 | 0.509 | **0.669** | 0.356 |
 | **Training E** (short extra training from B and D averaged) | 1.0 | 0.778 | 0.806 | 0.472 | **0.644** | 0.298 |
+| **Training E, 8 votes (our entry)** | 1.0 | 0.783 | 0.821 | 0.503 | **0.665** | 0.335 |
 
 What we learned: training raises the types it has seen and their harder versions a lot, and more votes help everywhere. Truly new types stayed at the level of the untrained model (0.40) with 67 types in the training data, and rose to 0.47 with about 190 types (training B), while more puzzles of known types (version 29) did not help them. Variety matters more than volume. Differences below about 0.03 on the new types are chance.
 
-Exam test, 480 RiddleBench questions never trained on, 16 votes: our entry 136 right (28%), untrained Qwen3-1.7B 109 (23%), untrained Qwen3.5-2B 90 (19%). Details in `NOTES_votes.md`.
+Exam test, 480 RiddleBench questions never trained on, 16 votes: untrained Qwen3.5-2B 90 right (19%), untrained Qwen3-1.7B 109 (23%), version 13 136 (28%), B 157 (33%), B and D averaged 171 (36%); model E with 8 votes 161 (34%). Details in `NOTES_votes.md`.
 
-Final models: version 5 trained gold+self on every type (5.0 hours; 16 votes on 1,000 puzzles took 34 minutes on 2x T4; output valid). Version 7 trained gold+self+more (3.5 hours; 16 votes on 1,000 puzzles in 34.7 minutes; output valid) and is the backup entry; its data comes from `final_data.py`, which reuses the self-generated solutions of the judge run. Version 13 trains Qwen3.5-2B on the same final data and is our entry (whole run 2 h 50 min on 2x T4; 16 votes on 1,000 puzzles in 32 minutes, 3,329 new tokens per puzzle on average; output valid). More detail on voting and mistakes: `NOTES_votes.md`.
+Earlier models, not submitted: version 5 trained gold+self on every type with Qwen3-1.7B (5.0 hours); version 7 gold+self+more (3.5 hours) and stays as a backup; version 13 trained Qwen3.5-2B on the same data (2 h 50 min). Details on voting and mistakes: `NOTES_votes.md`.
