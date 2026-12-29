@@ -31,6 +31,7 @@ Data only: `python build_data.py --kit kit --out data`, then `python check_data.
 Which data each model used:
 - **Version 24** (own account): kit and harder puzzles of all types, plus correct solutions for the 67 types of `rg/`, `ext/varied.jsonl`, `ext/aptitude.jsonl`, `ext/synlogic.jsonl` and parts A and B, written by Qwen3-4B or the untrained base model.
 - **Training B** (Pravinthaa's account): the same, plus the usable solutions of parts C, D, H, I, J and K and `ext/ready_teacher.jsonl`. About 190 types.
+- **Training D** (Ahamed's account): the data of training B plus `ext/steps.jsonl`, with another random seed. `experiments/wide_run.py`.
 - **Version 29** (own account, continued from version 24): also a hard pool of kit types, `ext/steps.jsonl` and the self-check examples.
 
 | Item | Source | Licence |
@@ -119,6 +120,9 @@ Final comparison, 28 December 2026: the same 1,986 puzzles for every model (`exp
 | **Training B (190 types)** | 1.0 | 0.739 | 0.768 | **0.469** | **0.623** | 0.279 |
 | Version 29 and B averaged | 1.0 | 0.778 | 0.740 | 0.441 | 0.610 | 0.296 |
 | Version 29 with self-check | 1.0 | 0.758 | 0.732 | 0.397 | 0.579 | 0.306 |
+| Training B, second test | 1.0 | 0.744 | 0.771 | 0.481 | 0.632 | 0.275 |
+| **Training B, 8 votes** | 1.0 | 0.767 | 0.786 | 0.500 | **0.651** | 0.308 |
+| **Training B, 16 votes** | 1.0 | 0.756 | 0.785 | 0.506 | **0.651** | 0.327 |
 
 What we learned: training raises the types it has seen and their harder versions a lot, and more votes help everywhere. Truly new types stayed at the level of the untrained model (0.40) with 67 types in the training data, and rose to 0.47 with about 190 types (training B), while more puzzles of known types (version 29) did not help them. Variety matters more than volume. Differences below about 0.03 on the new types are chance.
 
