@@ -32,6 +32,7 @@ Which data each model used:
 - **Version 24** (own account): kit and harder puzzles of all types, plus correct solutions for the 67 types of `rg/`, `ext/varied.jsonl`, `ext/aptitude.jsonl`, `ext/synlogic.jsonl` and parts A and B, written by Qwen3-4B or the untrained base model.
 - **Training B** (Pravinthaa's account): the same, plus the usable solutions of parts C, D, H, I, J and K and `ext/ready_teacher.jsonl`. About 190 types.
 - **Training D** (Ahamed's account): the data of training B plus `ext/steps.jsonl`, with another random seed. `experiments/wide_run.py`.
+- **Training E** (Ahamed's account, `experiments/small_run.py`): continued from the average of B and D (`average.py`) with 3,000 new checked puzzles of the eight kit types and 3,000 old solutions of the other types, learning rate 5e-5, 534 steps, 38 minutes.
 - **Version 29** (own account, continued from version 24): also a hard pool of kit types, `ext/steps.jsonl` and the self-check examples.
 
 | Item | Source | Licence |
@@ -123,6 +124,10 @@ Final comparison, 28 December 2026: the same 1,986 puzzles for every model (`exp
 | Training B, second test | 1.0 | 0.744 | 0.771 | 0.481 | 0.632 | 0.275 |
 | **Training B, 8 votes** | 1.0 | 0.767 | 0.786 | 0.500 | **0.651** | 0.308 |
 | **Training B, 16 votes** | 1.0 | 0.756 | 0.785 | 0.506 | **0.651** | 0.327 |
+| B and D averaged | 1.0 | 0.767 | 0.786 | 0.438 | 0.617 | 0.292 |
+| B and D averaged, 8 votes | 1.0 | 0.778 | 0.821 | 0.475 | 0.649 | 0.317 |
+| **B and D averaged, 16 votes** | 1.0 | 0.792 | 0.812 | 0.509 | **0.669** | 0.356 |
+| **Training E** (short extra training from B and D averaged) | 1.0 | 0.778 | 0.806 | 0.472 | **0.644** | 0.298 |
 
 What we learned: training raises the types it has seen and their harder versions a lot, and more votes help everywhere. Truly new types stayed at the level of the untrained model (0.40) with 67 types in the training data, and rose to 0.47 with about 190 types (training B), while more puzzles of known types (version 29) did not help them. Variety matters more than volume. Differences below about 0.03 on the new types are chance.
 

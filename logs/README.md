@@ -11,3 +11,5 @@ Both models train the text part of Qwen3.5-2B (1,881,825,088 parameters) for one
 - `kaggle_log*.txt.gz`: the complete output of the Kaggle runs.
 - B stopped at step 2,239 of 4,698 when the computer's memory was full. The second run went on from the checkpoint at step 2,200, so epoch 0.470 to 0.475 appears twice. Both B's second run and D saved and restarted themselves once for the same reason.
 - `average.py` averages the weights of trained models: `python average.py --models B/weights D/weights --out weights`.
+- `final/practice_and_16_votes.txt.gz`: practice run of the averaged B and D on one GPU (valid, 57 minutes) and its test with 16 votes.
+- `final/training_E_and_4_votes.txt.gz`: training E and its test with 4 votes.
