@@ -52,7 +52,11 @@ def prompt(tok, q):
 class VLLM:
     def __init__(self, path, seed):
         from vllm import LLM
-        self.llm = LLM(model=path, dtype="float16", max_model_len=4096, gpu_memory_utilization=0.88, seed=seed)
+        for i, seqs in enumerate((256, 128, 64)):          # fewer puzzles at once if the GPU has less free memory than expected
+            try: self.llm = LLM(model=path, dtype="float16", max_model_len=4096, gpu_memory_utilization=0.88, max_num_seqs=seqs, seed=seed); return
+            except Exception as e:
+                if i == 2: raise
+                print("vLLM did not start with", seqs, "puzzles at once:", repr(e)[:200], flush=True); time.sleep(10)
 
     def __call__(self, prompts, n, temperature, top_p, seed):
         from vllm import SamplingParams
@@ -163,6 +167,7 @@ def worker(a, rows, k, t_start):
     while done < a.samples:
         n = 1 if done == 0 else min(a.per_round, a.samples - done)
         left = limit * 60 - (time.time() - t_start)
+        if done: n = max(1, min(n, int(left / (last * 1.15 + 1e-9))))          # a smaller last round if a full one does not fit
         if done and last * n * 1.15 > left:         # 'last' = seconds per sample in the slowest round so far
             print(f"[{k}] stopping after {done} samples, {left / 60:.0f} min left", flush=True)
             break
@@ -211,7 +216,7 @@ def main():
     ap = argparse.ArgumentParser()
     ap.add_argument("--input", required=True); ap.add_argument("--output-dir", required=True); ap.add_argument("--weights-dir", required=True)
     ap.add_argument("--samples", type=int, default=16, help="most answers per puzzle, greedy one included")
-    ap.add_argument("--per-round", type=int, default=3); ap.add_argument("--temperature", type=float, default=0.6)
+    ap.add_argument("--per-round", type=int, default=3); ap.add_argument("--temperature", type=float, default=1.0)
     ap.add_argument("--top-p", type=float, default=0.95)
     ap.add_argument("--time-limit", type=float, default=95, help="minutes; no new round starts if it would pass this (rule: 120)")
     ap.add_argument("--engine", default="auto", choices=["auto", "vllm", "hf"]); ap.add_argument("--workers", type=int, default=0)
@@ -235,7 +240,7 @@ def main():
     for k in range(W):
         env = {**os.environ, "TOKENIZERS_PARALLELISM": "false"}
         if n_gpu:
-            env["CUDA_VISIBLE_DEVICES"] = str(k % n_gpu)
+            env["CUDA_VISIBLE_DEVICES"] = [x.strip() for x in os.environ["CUDA_VISIBLE_DEVICES"].split(",")][k % n_gpu] if os.environ.get("CUDA_VISIBLE_DEVICES") else str(k % n_gpu)          # keeps a choice of GPU made outside
         cmd = [sys.executable, os.path.abspath(__file__)] + [x for f in ("input", "output_dir", "weights_dir", "samples", "per_round", "temperature", "top_p",
                "time_limit", "engine", "check", "check_minutes") for x in ("--" + f.replace("_", "-"), str(getattr(a, f)))] + ["--workers", str(W), "--worker", str(k), "--t0", str(t0)]
         procs.append(subprocess.Popen(cmd, env=env))

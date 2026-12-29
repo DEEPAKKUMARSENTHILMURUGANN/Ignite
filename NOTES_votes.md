@@ -258,3 +258,9 @@ Organisers, 28 December 2026, 14:25 IST (h4rsh, Discord): "The dry run has been 
 
 B (190 types, fewer kit puzzles, no school-maths surplus) is the first model above the untrained one (.400) on new types. The 19 kinds with written-out steps, which B never saw: .766. So more types do help new types; more puzzles of known types (A2) don't.
 Plan for the night: `experiments/wide_run.py` (training D: B's data, another seed, plus the 19 kinds) to average with B; `experiments/night_test_b.py` (practice run on one GPU and 16 votes for B).
+
+## 29 December, morning
+- Training D finished (20,583 s, one automatic restart at step 1,820, loss 0.109, 1,881,825,088 parameters, SHA-256 1080fef4...): 27,994 kit rows and 33,826 solutions, 260 type names.
+- B with 4 / 8 / 16 votes at temperature 1.0 (new run): seen .744/.767/.756, harder .771/.786/.785, new types .481/.500/.506, RiddleBench .275/.308/.327, estimate .632/.651/.651.
+- Practice run of B on one GPU: valid files, 45.2 minutes, but 1 answer per puzzle only. Cause: solve.py ignored the choice of GPU made outside, so it shared one GPU with the test beside it; vLLM found too little memory ("max_num_seqs (256) exceeds available Mamba cache blocks (213)") and one of the two runs stopped or fell back to the slow engine. The temperature 0.6 test failed for the same reason.
+- solve.py now keeps the outside choice of GPU, retries vLLM with 128 and 64 puzzles at once, uses a smaller last round when a full one does not fit, and samples at temperature 1.0 by default.
