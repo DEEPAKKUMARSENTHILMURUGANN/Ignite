@@ -52,7 +52,7 @@ and behind on unseen types (0.319 against 0.347 to 0.354). Weak spot: syllogisms
 
 # Final runs
 - Version 7: Qwen3-1.7B, gold+self+more on all types, 16 votes on 1,000 puzzles in 34.7 minutes, 3,147 tokens per puzzle, all answered, VALID. Backup entry.
-- Version 13: Qwen3.5-2B, gold+self+more on all types. Started 24 Dec 23:24 IST; finished in 10,182 s. 1,881,825,088 parameters, SHA-256 18c897507bd9e23f447ad9474a5743377a974532565ab5d7d29805d892c53d37. 1,000 puzzles, 16 votes, 32 minutes, 3,329 tokens per puzzle, output valid. This is the entry.
+- Version 13: Qwen3.5-2B, gold+self+more on all types. Started 24 Dec 23:24 IST; finished in 10,182 s. 1,881,825,088 parameters, SHA-256 18c897507bd9e23f447ad9474a5743377a974532565ab5d7d29805d892c53d37. 1,000 puzzles, 16 votes, 32 minutes, 3,329 tokens per puzzle, output valid. This was the planned entry on 25 Dec; the final entry is model E.
 - Version 14: exam test (`experiments/exam_test_cell.py`), 480 RiddleBench puzzles, 4 models. Done, 6,742 s of tests.
 
 # Exam test (Kaggle version 14, 25 Dec 2026)
@@ -273,3 +273,4 @@ Plan for the night: `experiments/wide_run.py` (training D: B's data, another see
 - Training E (small_run.py, from B and D averaged; 3,000 new checked kit-type puzzles and 3,000 old solutions, 5,981 rows after the length limit, 534 steps, 38 minutes, SHA-256 of the merged weights 2397b591e413e3fe859a4fd3be261a85b09200f607040f14f5c6f72740aeb2c7). Our test, 4 votes: seen .778, harder .806, new types .472, RiddleBench .298, estimate .644 (B and D averaged with 4 votes: .617).
 - Comparison on Pravinthaa's account (4 votes): D .756/.795/.419, estimate 0.606; B and D averaged .767/.791/.441, estimate 0.62. Reading and averaging the two weight files took 2 h 55 min there (20 min on the other account), so the run took over 4 hours.
 - Model E, second test with 12 votes (the first 4 are the same answers as in its first test): 8 votes: seen .783, harder .821, new types .503, RiddleBench .335, estimate .665 (B and D averaged: .649). E is the entry.
+- Model E with 12 votes (scored by `experiments/final_package.py` from the saved answers): seen .789, harder .832, new types .519, RiddleBench .340, estimate .678. New types: balance scale .975, logic questions .875, goods exchange .80, coreference .60, quantum lock .325, elevator .225, rectangles .175, Bayesian .175.

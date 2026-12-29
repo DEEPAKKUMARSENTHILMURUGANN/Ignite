@@ -18,3 +18,4 @@ Other settings, the same for all (`train_sft.py`): batches of at most 8 rows and
 - `E/kaggle_log.txt.gz`: training E and its test with 4 votes.
 - `final/comparison_4_votes.txt.gz`: B and D averaged, and D alone, 4 votes each, on Pravinthaa's account (copied from the page while the run was going; its third test, with A2, was not used).
 - `E/test_12_votes.txt.gz`: test of E with up to 12 votes (results for 1, 4 and 8 votes).
+- `final/final_package.txt.gz`: making the final package: hashes of all files, number of parameters, and the test of E with 4, 8 and 12 votes per puzzle type.

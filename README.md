@@ -3,9 +3,9 @@
 A 1.88-billion-parameter model that solves logic and aptitude puzzles offline: the text part of Qwen3.5-2B, fine-tuned on checked solutions of about 190 puzzle types.
 
 ## Key results
-- **0.665** on our estimate of the contest score, with 8 votes. This is our own test of 1,986 puzzles, not the organisers' test.
-- **New puzzle types: 0.503**, against 0.400 for the untrained model (4 votes). No model of ours was trained on these 8 types.
-- **RiddleBench exam questions: 0.335**, against 0.188 for the untrained model, which even had 16 votes. Never used for training.
+- **0.678** on our estimate of the contest score, with 12 votes. This is our own test of 1,986 puzzles, not the organisers' test.
+- **New puzzle types: 0.519**, against 0.400 for the untrained model (4 votes). No model of ours was trained on these 8 types.
+- **RiddleBench exam questions: 0.340**, against 0.188 for the untrained model, which even had 16 votes. Never used for training.
 - **Time: 57 minutes** for 1,000 puzzles with 16 votes on one Tesla T4, measured with the average of B and D, which has the same size. The limit is 120 minutes.
 
 **Main finding: variety beats volume.** More puzzles of known types did not help on new types; many different types did.
@@ -13,7 +13,7 @@ A 1.88-billion-parameter model that solves logic and aptitude puzzles offline: t
 **Wrong answers in public data.** We checked answers with our own code. Of 564 made-up operator puzzles from SynLogic that we could read, 43 did not match our exact calculation. We also found wrong labels in AQuA-RAT and Reasoning Gym, and left these puzzles out or corrected them (see "Data problems found").
 
 ## Final model
-We submit **model E**: the average of our two best trainings (B and D), trained 38 minutes more on 3,000 new checked puzzles and 3,000 old solutions. With the same number of votes it was level with or ahead of that average on seen, harder and new types (0.644 against 0.617 with 4 votes, 0.665 against 0.649 with 8). The lead is small and could partly be chance.
+We submit **model E**: the average of our two best trainings (B and D), trained 38 minutes more on 3,000 new checked puzzles and 3,000 old solutions. With the same number of votes it was level with or ahead of that average on seen, harder and new types (0.644 against 0.617 with 4 votes, 0.665 against 0.649 with 8). With 12 votes it reached 0.678. The lead is small and could partly be chance.
 
 - Parameters: 1,881,825,088 (limit 2.0 billion)
 - SHA-256 of `weights/base/model.safetensors`: `2397b591e413e3fe859a4fd3be261a85b09200f607040f14f5c6f72740aeb2c7`
@@ -154,10 +154,11 @@ Final comparison, 28 December 2026: the same 1,986 puzzles for every model (`exp
 | B and D averaged, 8 votes | 1.0 | 0.778 | 0.821 | 0.475 | 0.649 | 0.317 |
 | **B and D averaged, 16 votes** | 1.0 | 0.792 | 0.812 | 0.509 | **0.669** | 0.356 |
 | **Training E** (short extra training from B and D averaged) | 1.0 | 0.778 | 0.806 | 0.472 | **0.644** | 0.298 |
-| **Training E, 8 votes (our entry)** | 1.0 | 0.783 | 0.821 | 0.503 | **0.665** | 0.335 |
+| Training E, 8 votes | 1.0 | 0.783 | 0.821 | 0.503 | 0.665 | 0.335 |
+| **Training E, 12 votes (our entry)** | 1.0 | 0.789 | 0.832 | 0.519 | **0.678** | 0.340 |
 
 What we learned: training raises the types it has seen and their harder versions a lot, and more votes help everywhere. Truly new types stayed at the level of the untrained model (0.40) with 67 types in the training data, and rose to 0.47 with about 190 types (training B), while more puzzles of known types (version 29) did not help them. Variety matters more than volume. Differences below about 0.03 on the new types are chance.
 
-Exam test, 480 RiddleBench questions never trained on, 16 votes: untrained Qwen3.5-2B 90 right (19%), untrained Qwen3-1.7B 109 (23%), version 13 136 (28%), B 157 (33%), B and D averaged 171 (36%); model E with 8 votes 161 (34%). Details in `NOTES_votes.md`.
+Exam test, 480 RiddleBench questions never trained on, 16 votes: untrained Qwen3.5-2B 90 right (19%), untrained Qwen3-1.7B 109 (23%), version 13 136 (28%), B 157 (33%), B and D averaged 171 (36%); model E with 12 votes 163 (34%). Details in `NOTES_votes.md`.
 
 Earlier models, not submitted: version 5 trained gold+self on every type with Qwen3-1.7B (5.0 hours); version 7 gold+self+more (3.5 hours) and stays as a backup; version 13 trained Qwen3.5-2B on the same data (2 h 50 min). Details on voting and mistakes: `NOTES_votes.md`.
