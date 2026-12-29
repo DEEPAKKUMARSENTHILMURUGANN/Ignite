@@ -21,11 +21,14 @@ os.makedirs(D, exist_ok=True)
 OLD_G, OLD_T = load(FROM + "/gold.jsonl"), load(FROM + "/teacher.jsonl")
 from build_data import gen as new_puzzles
 from clearer import clearer
+# all 6,000 candidates below were solved again beforehand (check_data.py and experiments/resolve_kit.py): no wrong answer; in these a second simple rule also fits, so they are left out
+UNCLEAR = ["gen7789-coding-d2-00066", "gen7789-coding-d4-00090", "gen7789-coding-d4-00133", "gen7789-coding-d5-00078", "gen7789-series-d1-00019", "gen7789-series-d1-00074", "gen7789-series-d1-00119", "gen7789-series-d2-00137", "gen7789-series-d3-00128", "gen7789-series-d4-00022", "gen7789-series-d4-00039", "gen7789-series-d5-00117"]
 fams, taken, G, c = sorted({r["family"] for r in OLD_G}), stop | {norm(r["question"]) for r in OLD_G + OLD_T}, [], Counter()
-for d in (1, 2, 3, 4, 5):
-    for r in new_puzzles(fams, d, 150, 7789):
-        q = norm(r["question"])
-        if q not in taken and c[r["family"], d] < 75: taken.add(q); c[r["family"], d] += 1; G.append(r)
+CAND = [r for d in (1, 2, 3, 4, 5) for r in new_puzzles(fams, d, 150, 7789)]
+assert hashlib.sha256("\n".join(r["id"] + r["question"] + r["answer"] + r["solution"] for r in CAND).encode()).hexdigest()[:16] == "9f96f066222049d6", "these are not the puzzles that were checked"
+for r in CAND:
+        q, d = norm(r["question"]), r["difficulty"]
+        if q not in taken and r["id"] not in UNCLEAR and c[r["family"], d] < 75: taken.add(q); c[r["family"], d] += 1; G.append(r)
 open(D + "/new.jsonl", "w").writelines(json.dumps(r, ensure_ascii=False) + "\n" for r in G)
 py("check_data.py", D + "/new.jsonl")          # solves every new puzzle again from its text; stops here if one answer is wrong
 G = [{**r, "solution": clearer(r)[0]} for r in G]
